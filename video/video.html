@@ -1,0 +1,158 @@
+<!DOCTYPE html><meta charset="utf-8"><title>Retarget intro</title>
+<style>html,body{margin:0;background:#fff}canvas{display:block}</style><canvas id="c" width="1920" height="1080"></canvas>
+<script>
+// Everything is a function of time: draw(t) paints the frame at t seconds.
+const C=document.getElementById('c').getContext('2d'),W=1920,H=1080
+const INK='#23283a',MUTE='#6b7080',OR='#f07a24',SLATE='#3a4155',BEZ='#191b24',RED='#d8413a',GRN='#2e9e5b',BG='#fff8f0',LINE='#e2d8cc'
+const F='-apple-system,"SF Pro Display","Helvetica Neue","Hiragino Sans",sans-serif'
+const cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),p=(t,a,d)=>cl((t-a)/d),ez=x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2,mix=(a,b,x)=>a+(b-a)*x
+const e=(t,a,d)=>ez(p(t,a,d))
+// Japanese: #...-ja draws the same pictures with these words. Retarget's own windows and menus are in English only, so they stay.
+const LANG_JA=location.hash.includes('-ja'),MISSING=new Set,JA={
+'Give your old iMac a second life.':'古いiMacに、第二の人生を。','As a 5K display for your MacBook':'MacBookの5Kディスプレイとして',
+'Uncompressed. One cable.':'圧縮なし。ケーブル1本。','Your old 5K iMac as a Retina display':'古い5K iMacを、Retinaディスプレイに',
+'An old iMac is still a great 5K screen.':'古いiMacは、今でも素晴らしい5K画面です',
+'Uncompressed 5K':'圧縮しない5K画質',' picture':'','One cable.':'ケーブル1本。',' No dongle, no extra hardware':'ドングルも追加の機器も不要','One keyboard and mouse':'キーボードとマウスは2台で1組',' for both Macs':'','Free':'無料のオープンソース',' and open source':'',
+'Connect one Thunderbolt cable.':'Thunderboltケーブルを1本つなぐだけ','With the Retarget apps on both Macs, they connect by themselves.':'両方のMacにRetargetを入れておけば、自動でつながります',
+'Your MacBook gets an extra 5K display.':'MacBookに5Kの画面が増えます','Move windows over, just like on any second monitor.':'普通の外部ディスプレイと同じように、ウィンドウを移せます',
+"The iMac's keyboard and mouse control the MacBook.":'iMacのキーボードとマウスで、MacBookを操作','Type and click as usual.':'いつもどおりに入力、クリックできます',
+'It sends the picture, keyboard and mouse only.':'送るのは、画面とキーボードとマウスだけ',"The iMac's camera, microphone and speakers do not work for the MacBook.":'iMacのカメラ、マイク、スピーカーは、MacBookからは使えません',
+Picture:'画面',Keyboard:'キーボード',Mouse:'マウス',Camera:'カメラ',Microphone:'マイク',Speakers:'スピーカー',
+'Old iMac':'古いiMac',
+'How to install and use it':'入れ方と使い方','An old iMac as a display for your MacBook':'古いiMacをMacBookのディスプレイに',
+'You need two Macs and a Thunderbolt cable.':'Mac 2台とThunderboltケーブルが必要です','macOS 13 or later on both. A charging cable has the same plug, but does not work.':'どちらもmacOS 13以降。形が同じでも、充電用ケーブルでは動きません',
+'Thunderbolt cable':'Thunderboltケーブル','Charging cable':'充電用ケーブル','Look for this':'この印が目印',
+'1. Download Retarget. Drag one app to Applications.':'1. ダウンロードして、アプリを1つ「アプリケーション」へ','Start with the old iMac, then do the same on the MacBook.':'先に古いiMac、次にMacBookで同じ操作をします',
+'On the old iMac':'古いiMacで','On the MacBook':'MacBookで','Applications':'アプリケーション',
+'2. Open the app. Close the warning with Cancel or Done.':'2. アプリを開き、警告を「キャンセル」か「完了」で閉じる','Not "Move to Trash": that deletes the app.':'「ゴミ箱に入れる」は押さないでください。アプリが消えます',
+'On the old iMac (macOS 13 or 14)':'古いiMacで（macOS 13、14）','"Retarget Receiver" cannot be':'開発元を検証できないため、','opened because the developer':'“Retarget Receiver”を','cannot be verified.':'開けません。','Cancel':'キャンセル',
+'On the MacBook (macOS 15 or later)':'MacBookで（macOS 15以降）','"Retarget" Not Opened':'“Retarget”は開いていません','Apple could not verify "Retarget"':'Appleは、“Retarget”にマルウェアが','is free of malware…':'含まれていないことを検証できませんでした…','Done':'完了','Move to Trash':'ゴミ箱に入れる',
+'3. In System Settings, click Open Anyway.':'3. システム設定で「このまま開く」を押す','Privacy & Security > scroll down to Security, near the bottom.':'「プライバシーとセキュリティ」の下のほう、「セキュリティ」にあります',
+'System Settings':'システム設定','General':'一般','Appearance':'外観','Control Center':'コントロールセンター','Privacy & Security':'プライバシーとセキュリティ','Desktop & Dock':'デスクトップとDock','Displays':'ディスプレイ',
+'Location Services':'位置情報サービス','Contacts':'連絡先','Calendars':'カレンダー','Photos':'写真','Local Network':'ローカルネットワーク','Accessibility':'アクセシビリティ','Screen Recording':'画面収録','Security':'セキュリティ',
+'"Retarget" was blocked to protect your Mac.':'Macを保護するために“Retarget”がブロックされました。','Open Anyway':'このまま開く','No button? Open the app once more, then look again.':'ボタンがないときは、アプリをもう一度開いてから見てください',
+'4. Allow each item in the Setup window.':'4. Setupウィンドウの項目を、1つずつ許可する','Turn the app on in System Settings. If macOS asks, click Allow or Quit & Reopen.':'システム設定でアプリをオンにします。確認が出たら「許可」か「終了して再度開く」を押します',
+'With both Macs set up, they connect by themselves.':'両方の設定が済むと、自動でつながります','The first time, this can take half a minute.':'初回は30秒ほどかかることがあります',
+'To use the iMac itself again, hold Esc for a second.':'iMacに戻るときは、escを1秒長押し','The MacBook screen steps aside.':'MacBookの画面が隠れます',
+'To go back, click Retarget Receiver in the Dock.':'画面を戻すには、DockのRetarget Receiverをクリック','The Dock is at the bottom of the iMac screen.':'Dockは、iMacの画面の下にあります',
+'Disconnect stops it. Connect starts it again.':'Disconnectで切断、Connectで再開','After Disconnect, it stays off until you choose Connect.':'Disconnectの後は、Connectを選ぶまでつながりません',
+'The iMac is a normal Mac again':'iMacは普通のMacに戻ります',"The iMac shows the MacBook's screen":'iMacにMacBookの画面が出ています',
+'Open at Login: turn it on once.':'Open at Loginは、一度オンにするだけ','Retarget then starts by itself when you log in.':'ログインすると、Retargetが自動で起動します','Turn it on once':'一度オンにする','Already on':'最初からオン',
+'The rest of the menu':'そのほかのメニュー','Click the Retarget icon in the MacBook menu bar.':'MacBookのメニューバーにあるRetargetのアイコンをクリック',
+'What it is doing, or what is wrong':'今の状態や、問題の内容','Check the permissions':'許可の状態を確かめる','Get a new version':'新しい版を入れる','Close Retarget':'Retargetを終了する',
+'On the iMac, the menu is in the Dock.':'iMacのメニューは、Dockにあります','Hold Esc for a second, then right-click Retarget Receiver.':'escを1秒長押しして、Retarget Receiverを右クリック',
+'Nothing opens on the MacBook?':'MacBookで何も開かない？','Retarget has no window once it is set up. Look for its icon in the menu bar.':'設定が済むと、ウィンドウは出ません。メニューバーのアイコンを探してください',
+'The Setup window disappeared on the iMac?':'iMacのSetupウィンドウが消えた？','It hides while System Settings is in front. Click Retarget Receiver in the Dock to see it again.':'システム設定の間は隠れます。DockのRetarget Receiverを押すと、また出ます',
+'The two Macs do not connect?':'2台がつながらない？','The menu in the MacBook menu bar says what is wrong.':'原因は、MacBookのRetargetのメニューに出ます',
+'Is the cable a Thunderbolt cable?':'ケーブルはThunderboltケーブルですか？','Is Retarget open on the MacBook?':'MacBookでRetargetを開いていますか？','Is Retarget Receiver open on the iMac?':'iMacでRetarget Receiverを開いていますか？','Did you wait half a minute?':'30秒ほど待ちましたか？','Did you choose Connect in the menu?':'メニューでConnectを選びましたか？',
+'Free and open source.':'無料のオープンソース','How to install: see the link below.':'入れ方は、説明欄のリンクから','Tested so far: MacBook Pro (M1 Pro) with iMac 27" 5K (2017)':'確認済みの機種: MacBook Pro（M1 Pro）と27インチ5K iMac（2017年）',
+'Install':'入れ方','Use':'使い方','If you get stuck':'困ったとき','Sun 10:24':'10:24'}
+const KEEP=/^(MacBook|Retarget.*|A|esc|github.*|Setup…|Quit.*|Check for.*|Open at Login|Open System Settings|Streaming.*|Disconnect.*|Connect|Firewall|To send.*|To use the keyboard.*|To find.*|)$/
+const tr=s=>{if(!LANG_JA)return s;if(s in JA)return JA[s];if(!KEEP.test(s))MISSING.add(s);return s}
+// The app's own Setup window, in English in both
+const own=f=>{const k=OWN;OWN=true;f();OWN=k};let OWN=false,WIDE=[]
+function rr(x,y,w,h,r,f,s,lw=3){C.beginPath();C.roundRect(x,y,w,h,r);if(f){C.fillStyle=f;C.fill()}if(s){C.strokeStyle=s;C.lineWidth=lw;C.stroke()}}
+function tx(s,x,y,size,o={}){if(!OWN)s=tr(s);C.font=`${o.w||500} ${size}px ${F}`;C.fillStyle=o.c||INK;C.textAlign=o.a||'left';C.textBaseline='middle';C.fillText(s,x,y);const m=C.measureText(s).width,X=x-(o.a==='center'?m/2:o.a==='right'?m:0);if(X<40||X+m>1880)WIDE.push(s)}
+function al(a,f){C.save();C.globalAlpha*=cl(a);f();C.restore()}
+function shadow(f,b=30,y=12){C.save();C.shadowColor='rgba(50,30,10,.18)';C.shadowBlur=b;C.shadowOffsetY=y;f();C.restore()}
+const icon=new Image();icon.src='icon.png'
+function ic(x,y,s){C.drawImage(icon,x,y,s,s)}
+function pointer(x,y,s=1.5){C.save();C.translate(x,y);C.scale(s,s);C.beginPath();[[0,0],[0,25],[6,19.5],[10.5,29],[15,27],[10.7,18],[18.5,17.5]].forEach(([a,b],i)=>i?C.lineTo(a,b):C.moveTo(a,b));C.closePath();C.fillStyle='#111';C.strokeStyle='#fff';C.lineWidth=2.4;C.lineJoin='round';C.stroke();C.fill();C.restore()}
+function ring(x,y,q){if(q>0&&q<1)al(1-q,()=>{C.beginPath();C.arc(x,y,10+46*q,0,7);C.strokeStyle=OR;C.lineWidth=6;C.stroke()})}
+function tick(x,y,s,c=GRN){C.beginPath();C.moveTo(x-s*.45,y);C.lineTo(x-s*.1,y+s*.35);C.lineTo(x+s*.5,y-s*.4);C.strokeStyle=c;C.lineWidth=s*.2;C.lineCap=C.lineJoin='round';C.stroke()}
+function cross(x,y,s,c=RED){C.strokeStyle=c;C.lineWidth=s*.2;C.lineCap='round';C.beginPath();C.moveTo(x-s*.38,y-s*.38);C.lineTo(x+s*.38,y+s*.38);C.moveTo(x+s*.38,y-s*.38);C.lineTo(x-s*.38,y+s*.38);C.stroke()}
+function bolt(x,y,s,c){C.beginPath();[[.15,-.5],[-.3,.08],[-.02,.08],[-.15,.5],[.3,-.1],[.03,-.1]].forEach(([a,b],i)=>i?C.lineTo(x+a*s,y+b*s):C.moveTo(x+a*s,y+b*s));C.closePath();C.fillStyle=c;C.fill()}
+// screens
+const wallMac=['#86a9de','#4f6fb0'],wallOld=['#7d8f86','#55685f']
+function wall(x,y,w,h,c,r=6){const g=C.createLinearGradient(x,y,x+w,y+h);g.addColorStop(0,c[0]);g.addColorStop(1,c[1]);rr(x,y,w,h,r,g)}
+function clip(x,y,w,h,f){C.save();C.beginPath();C.rect(x,y,w,h);C.clip();f();C.restore()}
+function imac(x,y,w,on,paint,wp=wallMac){const h=w*9/16,b=w*.022,sx=x+b,sy=y+b,sw=w-2*b,sh=h-2*b
+ const g=C.createLinearGradient(x,0,x+w,0);g.addColorStop(0,'#f1f2f4');g.addColorStop(.5,'#cfd2d8');g.addColorStop(1,'#f1f2f4')
+ shadow(()=>rr(x,y,w,h+w*.085,w*.02,g));C.fillStyle=g;C.beginPath();const cx=x+w/2,by=y+h+w*.085;C.moveTo(cx-w*.13,by);C.lineTo(cx+w*.13,by);C.lineTo(cx+w*.15,by+w*.12);C.lineTo(cx-w*.15,by+w*.12);C.fill();rr(cx-w*.17,by+w*.115,w*.34,w*.014,w*.007,'#b9bdc6')
+ rr(x,y,w,h,[w*.02,w*.02,0,0],BEZ);rr(sx,sy,sw,sh,4,'#0c0d12')
+ al(on,()=>{wall(sx,sy,sw,sh,wp,4);if(paint)clip(sx,sy,sw,sh,()=>paint(sx,sy,sw,sh))});return{sx,sy,sw,sh,port:[cx+w*.1,by-w*.02],by:by+w*.13}}
+function book(x,y,w,paint){const h=w*.64,b=w*.022
+ shadow(()=>rr(x,y,w,h,[w*.03,w*.03,0,0],BEZ));wall(x+b,y+b,w-2*b,h-2*b,wallMac,4);if(paint)clip(x+b,y+b,w-2*b,h-2*b,()=>paint(x+b,y+b,w-2*b,h-2*b))
+ rr(x-w*.09,y+h,w*1.18,w*.045,[4,4,w*.03,w*.03],'#c3c7cf');rr(x+w*.42,y+h,w*.16,w*.014,[0,0,6,6],'#a4a9b4');return{sx:x+b,sy:y+b,sw:w-2*b,sh:h-2*b,port:[x-w*.085,y+h+w*.02]}}
+const code=[[0,.55,'#f27ea6'],[.1,.6,'#74c5f5'],[.1,.48,'#f7ce60'],[.2,.42,'#86dd8f'],[.1,.33,'#74c5f5'],[0,.22,'#f27ea6'],[0,.5,'#74c5f5'],[.1,.4,'#f7ce60']]
+function win(x,y,w,h,n=8,frac=1){shadow(()=>rr(x,y,w,h,w*.025,SLATE),24,8);rr(x,y,w,h*.12,[w*.025,w*.025,0,0],'#2b3042');['#ff6058','#ffbd2e','#28c840'].forEach((c,i)=>{C.beginPath();C.arc(x+w*.04+i*w*.04,y+h*.06,w*.011,0,7);C.fillStyle=c;C.fill()})
+ code.slice(0,n).forEach(([i,l,c],k)=>{const q=cl(frac*n-k);if(q>0)rr(x+w*(.07+i),y+h*(.21+k*.092),w*l*q,h*.03,h*.015,c)})}
+const CABLE='M1000 600C1000 668 868 640 868 690C868 738 988 716 988 762C988 822 806 812 796 716C790 662 800 632 742 632',cp=new Path2D(CABLE),cl0=(()=>{const e=document.createElementNS('http://www.w3.org/2000/svg','path');e.setAttribute('d',CABLE);return e.getTotalLength()})()
+// q: how much of it is there, from the iMac to the plug in the MacBook
+function cable(q){if(q<=0)return;C.save();C.lineCap=C.lineJoin='round';C.lineWidth=11;C.strokeStyle=OR;C.setLineDash([cl0*q,cl0*2]);C.stroke(cp);C.restore();if(q>=1){rr(729,622,26,20,5,'#8d93a0')}}
+function kb(x,y,w,down){shadow(()=>rr(x,y,w,w*.3,w*.02,'#e9ebee'),18,6);for(let r=0;r<4;r++)for(let k=0;k<12;k++){const on=down===r*12+k;rr(x+w*(.025+k*.08),y+w*(.025+r*.066)+(on?2:0),w*.069,w*.055,w*.009,on?OR:'#fff')}}
+function mouse(x,y,w){shadow(()=>rr(x,y,w,w*1.7,w*.48,'#f4f5f7'),18,6)}
+function old(x,y,w,h){shadow(()=>rr(x+w*.12,y+h*.16,w*.44,h*.5,10,'#fff'),16,6);rr(x+w*.12,y+h*.16,w*.44,h*.07,[10,10,0,0],'#e6e6e6');for(let i=0;i<5;i++)rr(x+w*.15,y+h*(.29+i*.065),w*(.34-.05*(i%3)),h*.02,4,'#c9ced6')}
+function dock(x,y,w,h,n=5,at=2,s=64){const g=16,dw=n*s+(n+1)*g,dx=x+w/2-dw/2,dy=y+h-s-2*g-10;rr(dx,dy,dw,s+2*g,22,'rgba(255,255,255,.55)');for(let i=0;i<n;i++){const ix=dx+g+i*(s+g);i===at?ic(ix-5,dy+g-5,s+10):rr(ix,dy+g,s,s,15,['#8fb7e8','#9bd3a8','#ddd','#e8b98f','#c5a7e0','#aaa'][i])}return[dx+g+at*(s+g)+s/2,dy+g+s/2]}
+function glyph(x,y,s,c){C.save();C.translate(x,y);C.scale(s/18,s/18);C.strokeStyle=C.fillStyle=c;C.lineWidth=1.3;C.lineCap='round';C.beginPath();C.roundRect(1.5,2.6,15,9.4,1.1);C.stroke();al(.3,()=>C.fill());C.fillRect(7.4,12,3.2,2);C.beginPath();C.moveTo(4.7,12.4);C.bezierCurveTo(4,14.1,1.6,13.8,1.6,15.3);C.bezierCurveTo(1.6,17.6,8,15.7,12.2,15.7);C.bezierCurveTo(14.1,15.7,15.4,16.1,16.6,17.2);C.stroke();C.restore()}
+function btn(x,y,w,h,s,prim,o={}){rr(x,y,w,h,h*.28,prim?OR:'#ececf0');tx(s,x+w/2,y+h/2,o.size||30,{a:'center',w:600,c:prim?'#fff':INK})}
+function panel(x,y,w,h,title){shadow(()=>rr(x,y,w,h,22,'#fff'),40,16);if(title!=null){rr(x,y,w,64,[22,22,0,0],'#f1eeea');['#ff6058','#ffbd2e','#28c840'].forEach((c,i)=>{C.beginPath();C.arc(x+34+i*30,y+32,9,0,7);C.fillStyle=c;C.fill()});tx(title,x+w/2,y+32,27,{a:'center',w:600,c:MUTE})}}
+function move(t,pts){let[a,x,y]=pts[0];for(let i=1;i<pts.length;i++){const[ta,d,nx,ny]=pts[i],q=e(t,ta,d);x=mix(x,nx,q);y=mix(y,ny,q)}return[x,y]}
+function pair(on,o={}){cable(o.cable||0);const m=imac(910,120,760,on,o.old,o.wp),b=book(250,340,440,o.mac);return{m,b}}
+const lab=(m='MacBook',i='Old iMac')=>{tx(m,470,712,30,{a:'center',c:MUTE,w:600});tx(i,1290,784,30,{a:'center',c:MUTE,w:600})}
+// The menu bar with Retarget's icon, and a menu: rows are [title, 1 if grey, 1 if ticked] or 0 for a line; returns the rows' middles
+function bar(x,y,w,gx){shadow(()=>rr(x,y,w,72,16,'#fff'));rr(x+gx-14,y+5,68,62,12,'#ffe3cc');glyph(x+gx-1,y+15,42,INK);tx('Sun 10:24',x+w-26,y+37,28,{a:'right',c:MUTE});return{x:x+gx-14}}
+function menu(x,y,w,rows,hi,s=31){const h=rows.reduce((a,r)=>a+(r?62:20),24),mid=[];shadow(()=>rr(x,y,w,h,20,'#fff'),40,16);let Y=y+12;for(const r of rows){if(!r){rr(x+22,Y+9,w-44,2,1,'#e6e1da');Y+=20;continue}const on=mid.length===hi;if(on)rr(x+12,Y+3,w-24,56,12,OR);if(r[2])tick(x+32,Y+31,24,on?'#fff':INK);tx(r[0],x+56,Y+32,s,{c:on?'#fff':r[1]?MUTE:INK,w:on?700:500});mid.push(Y+31);Y+=62}return mid}
+const ALL=[
+{sec:0,d:4.5,cap:'Got an old iMac?',sub:'Turn it into an extra display for your MacBook.',f(t){pair(0,{mac:(x,y,w,h)=>win(x+w*.12,y+h*.14,w*.72,h*.68)});lab()}},
+{sec:0,d:5,cap:'Connect one Thunderbolt cable.',sub:'With the Retarget apps on both Macs, they connect by themselves.',f(t){const q=e(t,.5,1.3),on=e(t,2,.6);pair(on,{cable:q,mac:(x,y,w,h)=>win(x+w*.12,y+h*.14,w*.72,h*.68)});if(on>0&&on<1)ring(1290,340,on);lab()}},
+{sec:0,d:6,cap:'Your MacBook gets an extra 5K display.',sub:'Move windows over, just like on any second monitor.',f(t){const q=e(t,1,1.8);const bx=259.68,mx=926.7;
+ pair(1,{cable:1});const u=q,x=mix(320,1000,u),y=mix(400,195,u),w=mix(300,520,u),h=w*.62;
+ // the window shows only where there is a screen
+ C.save();C.beginPath();C.rect(259.7,349.7,420.6,262);C.rect(926.7,136.7,726.6,394);C.clip();win(x,y,w,h);C.restore();const mpx=x+w*.5,mpy=y+h*.05;pointer(mpx,mpy);lab()}},
+{sec:0,d:6,cap:"The iMac's keyboard and mouse control the MacBook.",sub:'Type and click as usual.',f(t){const m=imac(560,70,800,1,(x,y,w,h)=>{win(x+w*.1,y+h*.12,w*.66,h*.72,8,p(t,.6,4))});kb(660,640,440,t>.6&&t<4.6?[14,27,5,31,18,40,9,22][Math.floor(t*6)%8]:-1);const a=t*1.6;mouse(1150+Math.sin(a)*16,652+Math.cos(a)*8,64);pointer(1120+Math.sin(a)*60,330+Math.cos(a)*30)}},
+{sec:0,d:5,cap:'It sends the picture, keyboard and mouse only.',sub:"The iMac's camera, microphone and speakers do not work for the MacBook.",f(t){[['Picture',1],['Keyboard',1],['Mouse',1],['Camera',0],['Microphone',0],['Speakers',0]].forEach(([s,y],i)=>al(p(t,.25+i*.22,.35),()=>{const x=410+(i%3)*380,yy=170+Math.floor(i/3)*280;shadow(()=>rr(x,yy,340,230,26,'#fff'));y?tick(x+170,yy+88,80):cross(x+170,yy+88,72);tx(s,x+170,yy+178,36,{a:'center',w:600,c:y?INK:MUTE})}))}},
+{sec:1,d:7,cap:'You need two Macs and a Thunderbolt cable.',sub:'macOS 13 or later on both. A charging cable has the same plug, but does not work.',f(t){[[300,'Thunderbolt cable',1],[1010,'Charging cable',0]].forEach(([x,s,ok],i)=>al(p(t,.3+i*.6,.4),()=>{shadow(()=>rr(x,130,610,560,30,'#fff'));C.beginPath();C.moveTo(x+305,690);C.lineTo(x+305,500);C.strokeStyle='#d5d8de';C.lineWidth=34;C.stroke();rr(x+215,300,180,220,28,'#eceef1',LINE);rr(x+250,220,110,84,20,'#b8bdc7');rr(x+272,242,66,20,10,'#555b69');if(ok)bolt(x+305,410,110,INK);tx(s,x+44,182,36,{w:700});ok?tick(x+550,182,46):cross(x+550,182,42)}));al(p(t,1.6,.4),()=>{C.beginPath();C.arc(605,410,86,0,7);C.strokeStyle=OR;C.lineWidth=8;C.stroke();tx('Look for this',705,410,30,{c:OR,w:700})})}},
+{sec:1,d:8,cap:'1. Download Retarget. Drag one app to Applications.',sub:'Start with the old iMac, then do the same on the MacBook.',f(t){[[180,'On the old iMac','Retarget Receiver',.8],[990,'On the MacBook','Retarget',3.6]].forEach(([x,h,n,s])=>al(p(t,s-.6,.4),()=>{tx(h,x+375,120,38,{a:'center',w:700});panel(x,165,750,500,'Retarget 1.0');const q=e(t,s+.3,1.3);rr(x+490,310,170,130,16,'#7fb4ea');rr(x+490,290,80,40,[12,12,0,0],'#7fb4ea');tx('A',x+575,378,70,{a:'center',w:700,c:'#fff'});tx('Applications',x+575,490,28,{a:'center'});al(.35,()=>ic(x+90,280,190));tx(n,x+185,490,28,{a:'center',w:600});const ix=mix(x+90,x+480,q),k=mix(1,.55,e(t,s+1.5,.4));al(1-p(t,s+1.8,.3),()=>{ic(ix+(1-k)*95,280+(1-k)*95,190*k);pointer(ix+110,400)});if(t>s+1.9)tick(x+660,310,54)}))}},
+{sec:1,d:9.5,cap:'2. Open the app. Close the warning with Cancel or Done.',sub:'Not "Move to Trash": that deletes the app.',f(t){
+ [['On the old iMac (macOS 13 or 14)','"Retarget Receiver" cannot be','opened because the developer','cannot be verified.','Cancel'],['On the MacBook (macOS 15 or later)','"Retarget" Not Opened','Apple could not verify "Retarget"','is free of malware…','Done']].forEach(([h,a,b,c,ok],i)=>{const x=230+i*780,y=130,w=680;tx(h,x+w/2,78,34,{a:'center',w:700});panel(x,y,w,650);ic(x+w/2-70,y+36,140)
+ ;[a,b,c].forEach((l,k)=>tx(l,x+w/2,y+222+k*42,i&&k?28:32,{a:'center',w:i&&k?500:700,c:i&&k?MUTE:INK}))
+ btn(x+50,y+390,460,72,ok,0);btn(x+50,y+490,460,72,'Move to Trash',0);al(p(t,1.6+i*2.6,.4),()=>{tick(x+570,y+426,56);cross(x+570,y+526,48)})})
+ const[a,b]=move(t,[[0,960,820],[.6,1,560,566],[3.2,1,1340,566]]);pointer(a,b);ring(a,b,p(t,1.7,.6));ring(a,b,p(t,4.3,.6))}},
+{sec:1,d:9.5,cap:'3. In System Settings, click Open Anyway.',sub:'Privacy & Security > scroll down to Security, near the bottom.',f(t){const x=380,y=100,w=1160,h=660;panel(x,y,w,h,'System Settings');rr(x,y+64,320,h-64,[0,0,0,22],'#f7f4f0')
+ ;['General','Appearance','Control Center','Privacy & Security','Desktop & Dock','Displays'].forEach((n,i)=>{const on=i===3&&t>1.9;on&&rr(x+16,y+90+i*72,288,56,12,OR);tx(n,x+(LANG_JA?28:36),y+118+i*72,LANG_JA?20:28,{c:on?'#fff':INK,w:on?700:500})})
+ al(p(t,2,.3),()=>clip(x+321,y+65,w-322,h-90,()=>{const sc=mix(0,560,e(t,3,1.6)),X=x+360,Y=y+100-sc;tx('Privacy & Security',X,Y+20,38,{w:700});['Location Services','Contacts','Calendars','Photos','Local Network','Accessibility','Screen Recording'].forEach((n,i)=>{rr(X,Y+60+i*76,760,64,12,'#f5f3f0');tx(n,X+24,Y+92+i*76,28)});const z=Y+650;tx('Security',X,z,36,{w:700});rr(X,z+40,760,190,16,'#f5f3f0');tx('"Retarget" was blocked to protect your Mac.',X+24,z+85,28);btn(X+500,z+136,236,66,'Open Anyway',1)}))
+ const B=[x+360+640,y+100-560+650+172],[a,b]=move(t,[[0,1500,820],[.5,1.1,x+220,y+336],[2.2,.8,x+800,y+420],[4.8,1.2,B[0],B[1]]]);pointer(a,b);ring(a,b,p(t,1.7,.5));ring(a,b,p(t,6.1,.7));if(t>6.4)al(p(t,6.4,.4),()=>tx('No button? Open the app once more, then look again.',x+w/2,y+h+34,28,{a:'center',c:MUTE,w:600}))}},
+{sec:1,d:8.5,cap:'4. Allow each item in the Setup window.',sub:'Turn the app on in System Settings. If macOS asks, click Allow or Quit & Reopen.',f(t){const x=460,y=110,w=1000;own(()=>{panel(x,y,w,600,'Retarget Setup');[['Screen Recording','To send the picture'],['Accessibility','To use the keyboard and mouse'],['Local Network','To find the other Mac']].forEach(([n,d],i)=>{const Y=y+100+i*160,ok=t>2+i*1.7;rr(x+40,Y,w-80,136,18,'#f7f4f0');tx(n,x+140,Y+48,36,{w:700});tx(d,x+140,Y+94,28,{c:MUTE});if(ok)tick(x+90,Y+68,50);else{C.beginPath();C.arc(x+90,Y+68,22,0,7);C.strokeStyle='#c9c4bd';C.lineWidth=5;C.stroke();btn(x+w-370,Y+36,310,64,'Open System Settings',1,{size:27})}})});const[a,b]=move(t,[[0,1560,760],[.6,1,x+w-160,y+170],[2.4,.9,x+w-160,y+330],[4.1,.9,x+w-160,y+490]]);pointer(a,b);[1.7,3.4,5.1].forEach(k=>ring(a,b,p(t,k,.5)))}},
+{sec:1,d:6,cap:'With both Macs set up, they connect by themselves.',sub:'The first time, this can take half a minute.',f(t){const on=e(t,1.8,.7);pair(on,{cable:1,mac:(x,y,w,h)=>win(x+w*.12,y+h*.14,w*.72,h*.68),old:(x,y,w,h)=>win(x+w*.1,y+h*.12,w*.6,h*.7)});if(t<1.8)for(let i=0;i<3;i++)al(.3+.7*Math.max(0,Math.sin(t*6-i)),()=>{C.beginPath();C.arc(1250+i*40,334,9,0,7);C.fillStyle='#fff';C.fill()});lab()}},
+{sec:2,d:7,cap:'To use the iMac itself again, hold Esc for a second.',sub:'The MacBook screen steps aside.',f(t){const q=p(t,1.4,1),sw=e(t,2.5,.5);const m=imac(870,90,800,1,(x,y,w,h)=>{wall(x,y,w,h,wallMac);win(x+w*.1,y+h*.12,w*.62,h*.7);al(sw,()=>{wall(x,y,w,h,wallOld);old(x,y,w,h);dock(x,y,w,h,5,2,46)})});const d=t>1.3&&t<2.6?6:0;shadow(()=>rr(330,270+d,300,300,44,'#fff',LINE),d?10:30,d?4:14);tx('esc',480,420+d,84,{a:'center',w:600});C.lineCap='round';if(q>0){C.beginPath();C.arc(480,420+d,228,-Math.PI/2,-Math.PI/2+q*2*Math.PI);C.strokeStyle=OR;C.lineWidth=16;C.stroke()}}},
+{sec:2,d:6,cap:'To go back, click Retarget Receiver in the Dock.',sub:'The Dock is at the bottom of the iMac screen.',f(t){let pt;const sw=e(t,2.6,.5);const m=imac(500,60,920,1,(x,y,w,h)=>{wall(x,y,w,h,wallOld);old(x,y,w,h);pt=dock(x,y,w,h,5,2,60);al(sw,()=>{wall(x,y,w,h,wallMac);win(x+w*.1,y+h*.12,w*.62,h*.7)})});const[a,b]=move(t,[[0,1250,220],[.7,1.3,pt[0],pt[1]]]);pointer(a,b);ring(a,b,p(t,2.1,.6))}},
+{sec:2,d:11,cap:'Disconnect stops it. Connect starts it again.',sub:'After Disconnect, it stays off until you choose Connect.',f(t){const off=t>3.2&&t<7.4,Y=bar(110,110,640,170),b=menu(Y.x,196,470,[[off?'Disconnected':'Streaming to Old iMac',1],0,[off?'Connect':'Disconnect'],0,['Setup…'],['Open at Login'],['Check for Updates…'],['Quit Retarget']],(t>2&&t<3.2)||(t>6.2&&t<7.4)?1:-1)
+ const on=1-e(t,3.2,.5)+e(t,7.4,.6);imac(930,130,780,1,(x,y,w,h)=>{wall(x,y,w,h,wallOld);old(x,y,w,h);dock(x,y,w,h,5,2,46);al(on,()=>{wall(x,y,w,h,wallMac);win(x+w*.1,y+h*.12,w*.62,h*.7)})});tx(off?'The iMac is a normal Mac again':"The iMac shows the MacBook's screen",1320,782,30,{a:'center',c:MUTE,w:600})
+ const[a,c]=move(t,[[0,820,640],[.8,1,Y.x+250,b[1]+4],[4.2,.7,Y.x+520,b[1]+190],[5.4,.7,Y.x+250,b[1]+4]]);pointer(a,c);ring(a,c,p(t,2.7,.5));ring(a,c,p(t,6.9,.5))}},
+{sec:3,d:6.5,cap:'Nothing opens on the MacBook?',sub:'Retarget has no window once it is set up. Look for its icon in the menu bar.',f(t){const b=[430,90,1060];book(b[0],b[1],b[2]*.92,(x,y,w,h)=>{rr(x,y,w,44,0,'rgba(255,255,255,.92)');glyph(x+w-290,y+6,32,INK);tx('Sun 10:24',x+w-24,y+23,24,{a:'right'})});const x=430+1060*.92-.022*975-290+18,y=90+21+22,q=p(t,1,.5);al(q,()=>{C.beginPath();C.arc(x-2,y,38+4*Math.sin(t*4),0,7);C.strokeStyle=OR;C.lineWidth=8;C.stroke();shadow(()=>rr(x-190,y+90,380,150,26,'#fff'));glyph(x-160,y+120,90,INK);tx('Retarget',x-48,y+166,42,{w:700})})}},
+{sec:3,d:6.5,cap:'The Setup window disappeared on the iMac?',sub:'It hides while System Settings is in front. Click Retarget Receiver in the Dock to see it again.',f(t){let pt;const on=e(t,2.6,.35);imac(500,60,920,1,(x,y,w,h)=>{wall(x,y,w,h,wallOld);rr(x+w*.1,y+h*.1,w*.5,h*.6,12,'#fff');rr(x+w*.1,y+h*.1,w*.15,h*.6,[12,0,0,12],'#eeeae4');tx('System Settings',x+w*.28,y+h*.17,24,{w:600,c:MUTE});pt=dock(x,y,w,h,5,2,60);al(on,()=>{panel(x+w*.36,y+h*.2,w*.52,h*.5);tx('Retarget Receiver Setup',x+w*.62,y+h*.29,28,{a:'center',w:700});[0,1].forEach(i=>{rr(x+w*.39,y+h*(.38+i*.14),w*.46,h*.11,10,'#f3efe9');own(()=>tx(['Accessibility','Firewall'][i],x+w*.41,y+h*(.435+i*.14),24))})})},wallOld);const[a,b]=move(t,[[0,1050,260],[.8,1.2,pt[0],pt[1]]]);pointer(a,b);ring(a,b,p(t,2.1,.6))}},
+{sec:3,d:9,cap:'The two Macs do not connect?',sub:'The menu in the MacBook menu bar says what is wrong.',f(t){['Is the cable a Thunderbolt cable?','Is Retarget open on the MacBook?','Is Retarget Receiver open on the iMac?','Did you wait half a minute?','Did you choose Connect in the menu?'].forEach((s,i)=>al(p(t,.4+i*.8,.4),()=>{const y=90+i*138;shadow(()=>rr(430,y,1060,114,26,'#fff'));rr(462,y+27,60,60,16,'#ffe3cc');if(t>.9+i*.8)tick(492,y+57,40,OR);tx(s,560,y+59,42,{w:600})}))}},
+{sec:-1,d:6,cap:'Free and open source.',sub:'github.com/yhirose/retarget',f(t){const q=e(t,.1,.7);al(q,()=>ic(960-190,150+30*(1-q),380));al(p(t,.5,.5),()=>tx('Retarget',960,620,100,{a:'center',w:700}));al(p(t,1,.5),()=>tx('Tested so far: MacBook Pro (M1 Pro) with iMac 27" 5K (2017)',960,712,30,{a:'center',c:MUTE}))}},
+]
+const END=ALL[17],end=(d,line)=>({...END,d,f(t){END.f(t);al(p(t,1.4,.5),()=>tx(line,960,770,30,{a:'center',c:INK,w:600}))}})
+// The title: the app icon grown to the whole picture
+function orange(){const g=C.createLinearGradient(0,0,0,H);g.addColorStop(0,'#fb9a3c');g.addColorStop(1,'#ea6a1c');C.fillStyle=g;C.fillRect(0,0,W,H)}
+const SWEEP=new Path2D('M1190 640C1190 706 1046 690 1046 742C1046 794 1196 772 1196 826C1196 880 1070 862 1070 916C1070 1002 1310 962 1480 930C1690 890 1776 976 1812 1100')
+function cover(t){orange();C.strokeStyle='#fff';C.lineWidth=15;C.lineCap='round';C.setLineDash([2200*e(t,.2,1.8),4000]);C.stroke(SWEEP);C.setLineDash([])
+ imac(1100,210,660,1,(x,y,w,h)=>{rr(x,y,w,h,0,SLATE);code.slice(0,6).forEach(([i,l,c],k)=>{const q=e(t,.2+k*.15,.4);if(q>0)rr(x+w*(.1+i),y+h*(.18+k*.125),w*l*q,9,5,c)});pointer(x+w*.78,y+h*.4,2.4)})}
+const title=(d,big,l1,l2)=>({sec:-1,d,cap:'',sub:'',f(t){cover(t)
+ tx(big,120,390,168,{w:800,c:'#fff'});tx(l1,126,540,56,{w:700,c:'#fff'});tx(l2,126,622,42,{w:600,c:'#fff'})}})
+// The thumbnail: the title's finished picture with its own words. s3 is as large as the cable leaves room for. l3 comes translated: the video's end says the same in other words.
+const thumb=(l1,l2,l3,s3)=>({sec:-1,d:1,cap:'',sub:'',f(){cover(9);tx('Retarget',120,375,168,{w:800,c:'#fff'});tx(l1,126,540,72,{w:700,c:'#fff'});tx(l2,126,640,48,{w:500,c:'#fff'});own(()=>tx(l3,126,930,s3,{w:700,c:'#fff'}))}})
+const MENU={sec:2,d:8.5,cap:'The rest of the menu',sub:'Click the Retarget icon in the MacBook menu bar.',f(t){const k=Math.floor((t-.8)/1.6),at=[0,2,4,5],Y=bar(260,100,640,170),b=menu(Y.x,186,470,[['Streaming to Old iMac',1],0,['Disconnect'],0,['Setup…'],['Open at Login',0,1],['Check for Updates…'],['Quit Retarget']],k>=1&&k<4?at[k]:-1)
+ ;['What it is doing, or what is wrong','Check the permissions','Get a new version','Close Retarget'].forEach((n,i)=>al(p(t,.8+i*1.6,.35),()=>{const y=b[at[i]];rr(Y.x+492,y-2,44,4,2,OR);tx(n,Y.x+552,y+1,34,{w:600})}))}}
+const LOGIN={sec:2,d:8.5,cap:'Open at Login: turn it on once.',sub:'Retarget then starts by itself when you log in.',f(t){const on=t>2.6,Y=bar(110,110,640,170),b=menu(Y.x,196,470,[['Streaming to Old iMac',1],0,['Disconnect'],0,['Setup…'],['Open at Login',0,on],['Check for Updates…'],['Quit Retarget']],t>1.7&&t<3.2?3:-1)
+ const[a,c]=move(t,[[0,820,640],[.7,1,Y.x+290,b[3]+4],[3.6,.7,Y.x+530,b[3]+150]]);pointer(a,c);ring(a,c,p(t,2.4,.5))
+ ;[['MacBook','Retarget','Turn it on once',2.9],['Old iMac','Retarget Receiver','Already on',4.3]].forEach(([m,n,l,w],i)=>{const y=150+i*290;shadow(()=>rr(960,y,800,250,28,'#fff'));ic(1000,y+45,160);tx(m,1200,y+62,30,{c:MUTE,w:600});tx(n,1200,y+118,46,{w:800});al(p(t,w,.4),()=>{tick(1218,y+184,34,'#2f9e55');tx(l,1254,y+185,36,{w:600})})})}}
+const DOCKMENU={sec:2,d:7,cap:"On the iMac, the menu is in the Dock.",sub:'Hold Esc for a second, then right-click Retarget Receiver.',f(t){let pt;imac(480,50,960,1,(x,y,w,h)=>{wall(x,y,w,h,wallOld);old(x,y,w,h);pt=dock(x,y,w,h,5,2,64)});al(p(t,2,.3),()=>menu(pt[0]-10,pt[1]-306,370,[['Setup…'],['Check for Updates…'],['Open at Login',0,1],['Quit']],-1,28));const[a,b]=move(t,[[0,1230,200],[.6,1.1,pt[0],pt[1]]]);pointer(a,b);ring(a,b,p(t,1.8,.5))}}
+const WHY={sec:-1,d:7,cap:'',sub:'',f(t){tx('An old iMac is still a great 5K screen.',960,190,76,{a:'center',w:800})
+ ;[['Uncompressed 5K',' picture'],['One cable.',' No dongle, no extra hardware'],['One keyboard and mouse',' for both Macs'],['Free',' and open source']].forEach(([a,b],i)=>al(p(t,.7+i*.75,.45),()=>{const y=370+i*140,x=430+30*(1-e(t,.7+i*.75,.45));C.beginPath();C.arc(x,y,34,0,7);C.fillStyle=OR;C.fill();tick(x,y,36,'#fff');tx(a,x+70,y+2,54,{w:800});const w=C.measureText(tr(a)+' ').width-C.measureText(' ').width;own(()=>tx(tr(b).trim(),x+70+w+16,y+2,54,{w:500,c:MUTE}))}))}}
+const KIND=location.hash.includes('howto')?'howto':'intro'
+const S=location.hash.includes('-thumb')?[thumb(KIND==='howto'?'How to install and use it':'Uncompressed. One cable.','Your old 5K iMac as a Retina display',...LANG_JA?['費用のかからない、オープンソース',56]:['Free and open source.',72])]
+ :KIND==='intro'?[title(4.5,'Retarget','Give your old iMac a second life.','As a 5K display for your MacBook'),WHY,...[1,2,3,11,4].map(i=>ALL[i])].concat(end(5.5,'How to install: see the link below.')):[title(4,'Retarget','How to install and use it','An old iMac as a display for your MacBook'),...ALL.slice(5,14),LOGIN,MENU,DOCKMENU,...ALL.slice(14,17),{...END,d:5}]
+const T=[];let total=0;for(const s of S){T.push(total);total+=s.d}
+const SEC=['Install','Use','If you get stuck'],FD=.35
+function draw(t){t=Math.min(t,total-.001);let i=S.length-1;while(T[i]>t)i--;const s=S[i],u=t-T[i]
+ C.setTransform(1,0,0,1,0,0);C.globalAlpha=1;C.fillStyle=BG;C.fillRect(0,0,W,H)
+ const a=Math.min(i?cl(u/FD):1,i===S.length-1?1:cl((s.d-u)/FD))
+ al(a,()=>{s.f(u);tx(s.cap,960,882,60,{a:'center',w:700});tx(s.sub,960,958,s.sec<0?48:36,{a:'center',c:s.sub.includes('github')?OR:MUTE,w:s.sub.includes('github')?700:500})})
+ if(s.sec>=0&&KIND==='howto'){C.font=`600 26px ${F}`;const ws=SEC.map(n=>C.measureText(tr(n)).width+48);let x=960-(ws.reduce((a,b)=>a+b)+36)/2;SEC.forEach((n,k)=>{const on=k===s.sec-1;if(on)rr(x,1008,ws[k],46,23,OR);tx(n,x+ws[k]/2,1032,26,{a:'center',w:600,c:on?'#fff':'#a89f94'});x+=ws[k]+12})}}
+window.ready=icon.decode().then(()=>{draw(0);return total})
+if(!location.hash.includes('render'))ready.then(()=>{const t0=performance.now();(function f(){draw((performance.now()-t0)/1000%total);requestAnimationFrame(f)})()})
+</script>
