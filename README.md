@@ -6,9 +6,9 @@ Your main Mac gets an extra 5K screen, shown on the old Mac without compression.
 
 **The old Mac needs macOS 13 or later. For a 5K iMac, that means 2017 or later:** the 2014 and 2015 models cannot run it.
 
-[![Watch the 46-second introduction to Retarget](https://img.youtube.com/vi/txQLaaUiv78/maxresdefault.jpg)](https://youtu.be/txQLaaUiv78)
+[![Watch the 46-second introduction to Retarget](https://img.youtube.com/vi/f3q3dIJRJwA/maxresdefault.jpg)](https://youtu.be/f3q3dIJRJwA)
 
-Watch the 46-second introduction (click the picture). 日本語版: [紹介](https://youtu.be/GgQBVAE8QPE)、[入れ方と使い方](https://youtu.be/2erob4OVEq8)
+Watch the 46-second introduction (click the picture). 日本語版: [紹介](https://youtu.be/BETXpP-Adik)、[入れ方と使い方](https://youtu.be/by_TQWv96Ag)
 
 Only the picture, keyboard and mouse go through the cable. Apps on your main Mac cannot use the old Mac's camera, microphone or speakers. For video calls with a MacBook's lid closed, connect a webcam with a microphone to the MacBook.
 
@@ -24,7 +24,7 @@ Tested with a MacBook Pro (M1 Pro, macOS 15) and an iMac 27" 5K 2017 (macOS 13).
 
 ## Install
 
-Prefer to watch? [This 2-minute video](https://youtu.be/MfsNAblRzEw) shows all the steps.
+Prefer to watch? [This 2-minute video](https://youtu.be/S_qyRtBVc7o) shows all the steps.
 
 Connect the two Macs with the cable. Then do steps 1 to 4 on the old Mac first, and again on your main Mac.
 

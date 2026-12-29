@@ -1,6 +1,6 @@
 // node render.mjs intro|howto|intro-ja|howto-ja still T1 T2 ...   -> stills/*.jpg
 // node render.mjs intro|howto|intro-ja|howto-ja video OUT.mp4     -> the whole video, 30 fps, several Chromes at once
-// node render.mjs intro|howto|intro-ja|howto-ja thumb OUT.jpg     -> the thumbnail for YouTube, 1280x720
+// node render.mjs intro|howto|intro-ja|howto-ja thumb OUT.jpg     -> the thumbnail for YouTube, 1280x720: the opening, once it is drawn
 import {spawn,execFileSync} from 'node:child_process';import {mkdirSync,writeFileSync,rmSync,mkdtempSync} from 'node:fs';import {tmpdir} from 'node:os';import {join,dirname} from 'node:path';import {fileURLToPath} from 'node:url'
 const dir=dirname(fileURLToPath(import.meta.url)),[kind,mode,...args]=process.argv.slice(2),FPS=30,TABS=3
 // One Chrome per worker: tabs of one Chrome share a process and take turns.
@@ -16,7 +16,7 @@ async function tab(kind){const port=await browser();const j=await(await fetch(`h
  return{total:await ev('ready'),shot:async t=>Buffer.from(await ev(`draw(${t}),document.getElementById('c').toDataURL('image/jpeg',.95).slice(23)`),'base64'),ev,check:()=>ev('JSON.stringify({missing:[...MISSING],wide:[...new Set(WIDE)]})')}}
 try{
  if(mode==='still'){const t=await tab(kind);mkdirSync(join(dir,'stills'),{recursive:true});console.log('total',t.total,'starts',await t.ev('T.join(" ")'));for(const a of args)writeFileSync(join(dir,'stills',`${String(a).padStart(6,'0')}.jpg`),await t.shot(+a));console.log(await t.check())}
- else if(mode==='thumb'){const t=await tab(kind+'-thumb');execFileSync('ffmpeg',['-y','-loglevel','error','-f','mjpeg','-i','-','-vf','scale=1280:720','-q:v','2','-frames:v','1','-update','1',args[0]],{input:await t.shot(0),stdio:['pipe','inherit','inherit']});console.log(await t.check())}
+ else if(mode==='thumb'){const t=await tab(kind);execFileSync('ffmpeg',['-y','-loglevel','error','-f','mjpeg','-i','-','-vf','scale=1280:720','-q:v','2','-frames:v','1','-update','1',args[0]],{input:await t.shot(await t.ev('T[1]-1')),stdio:['pipe','inherit','inherit']});console.log(await t.check())}
  else{const tabs=await Promise.all(Array.from({length:TABS},()=>tab(kind))),N=Math.round(tabs[0].total*FPS)
   const ff=spawn('ffmpeg',['-y','-loglevel','error','-f','image2pipe','-c:v','mjpeg','-framerate',FPS,'-i','-','-vf','scale=out_color_matrix=bt709:out_range=tv,format=yuv420p','-c:v','libx264','-preset','fast','-crf','17','-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709','-movflags','+faststart',args[0]],{stdio:['pipe','inherit','inherit']})
   for(let i=0;i<N;i+=TABS){const b=await Promise.all(tabs.map((t,k)=>i+k<N?t.shot((i+k)/FPS):null));for(const x of b)if(x&&!ff.stdin.write(x))await new Promise(r=>ff.stdin.once('drain',r))}

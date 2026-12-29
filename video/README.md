@@ -4,8 +4,8 @@ What the introduction and how-to videos are made from, in English and Japanese. 
 
 | | English | Japanese |
 |---|---|---|
-| Introduction | [txQLaaUiv78](https://youtu.be/txQLaaUiv78) | [GgQBVAE8QPE](https://youtu.be/GgQBVAE8QPE) |
-| How-to | [MfsNAblRzEw](https://youtu.be/MfsNAblRzEw) | [2erob4OVEq8](https://youtu.be/2erob4OVEq8) |
+| Introduction | [f3q3dIJRJwA](https://youtu.be/f3q3dIJRJwA) | [BETXpP-Adik](https://youtu.be/BETXpP-Adik) |
+| How-to | [S_qyRtBVc7o](https://youtu.be/S_qyRtBVc7o) | [by_TQWv96Ag](https://youtu.be/by_TQWv96Ag) |
 
 `video.html` draws every frame, and holds the text in both languages. `music.kau` is the music.
 
@@ -25,7 +25,7 @@ node render.mjs intro still 3 10                        # stills/*.jpg
 bash sheet.sh sheet.jpg stills/*.jpg                    # side by side
 ```
 
-The thumbnails have their own words, not a frame of the video:
+The thumbnail is the video's opening, once it is drawn:
 
 ```sh
 node render.mjs intro thumb thumbnail-intro.jpg         # and the other three
