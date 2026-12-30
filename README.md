@@ -78,7 +78,7 @@ The old Mac records only while an app on your main Mac uses its microphone.
 
 - **To arrange the screens,** open System Settings > Displays on your main Mac and click Arrange. The new screen is called Retarget.
 - **To use the old Mac itself again,** hold the Esc key for a second. To go back, click Retarget Receiver in the Dock.
-- **To see the menu,** click Retarget's icon in the menu bar, or right-click Retarget Receiver in the old Mac's Dock (hold Esc for a second first if the Dock is not in sight). There you can open Setup again, choose whether the app opens at login (Retarget Receiver does unless you turn it off), and quit.
+- **To see the menu,** click Retarget's icon in the menu bar, or right-click Retarget Receiver in the old Mac's Dock (hold Esc for a second first if the Dock is not in sight). There you can open Setup again, disconnect and connect again (main Mac only), choose whether the app opens at login (Retarget Receiver does unless you turn it off), and quit.
 - **To update,** choose Update to x.y… when it appears in the menu, on both Macs. The apps check GitHub once a day and install nothing by themselves.
 - **To remove Retarget,** choose Remove Microphone… in the menu if you installed the microphone. Then turn off Open at Login in the menu, quit the app, and drag it from the Applications folder to the Trash, on both Macs.
 
