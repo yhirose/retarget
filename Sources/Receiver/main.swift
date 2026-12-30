@@ -6,6 +6,7 @@
 
 import AppKit
 import AppSupport
+import AVFoundation
 import dnssd
 import IOKit.pwr_mgt
 import QuartzCore
@@ -138,7 +139,8 @@ final class LiveConnection: @unchecked Sendable {
     }
 }
 
-func serve(listener: Int32, renderer: Renderer, outbox: Outbox, connection: LiveConnection) {
+func serve(listener: Int32, renderer: Renderer, outbox: Outbox, connection: LiveConnection,
+           microphone: Microphone) {
     let activity = ActivityKeeper()
     while true {
         var fd: Int32 = -1
@@ -162,6 +164,7 @@ func serve(listener: Int32, renderer: Renderer, outbox: Outbox, connection: Live
             while true {
                 guard let header = try receiveFrameHeader(fd) else { break }
                 activity.sawSender()
+                microphone.setWanted(header.wantsMicrophone)
                 if header.isKeepAlive {  // nothing to draw
                     try outbox.send([Wire.ackType])
                     continue
@@ -190,6 +193,7 @@ func serve(listener: Int32, renderer: Renderer, outbox: Outbox, connection: Live
             log("connection lost: \(error)")
         }
         activity.senderLeft()
+        microphone.setWanted(false)
         outbox.detach()
         connection.end()
         if fd >= 0 { close(fd) }
@@ -209,8 +213,9 @@ func serve(listener: Int32, renderer: Renderer, outbox: Outbox, connection: Live
     NSApp.hide(nil)
 }
 
-/// Everything written to the sender: acks from the network thread and input
-/// events from the main thread, serialized so messages never interleave.
+/// Everything written to the sender: acks from the network thread, input
+/// events from the main thread and sound from the recording's, serialized so
+/// messages never interleave.
 final class Outbox: @unchecked Sendable {
     private let lock = NSLock()
     private var fd: Int32 = -1
@@ -259,6 +264,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var firewall = PermissionState.unknown
     private var checkingFirewall = false
     private let updates = Updates()
+    private var microphone: Microphone?
+    private var askingForMicrophone = false
     private lazy var setup: SetupWindow = {
         var permissions = [
             Permission(name: "Accessibility",
@@ -274,6 +281,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 [unowned self] in
                 checkFirewall()
                 return firewall
+            },
+            Permission(name: "Microphone (optional)",
+                       purpose: "So that apps on the other Mac can use this Mac's microphone.",
+                       pane: SettingsPane.microphone,
+                       ask: { [unowned self] in askForMicrophone() }) {
+                Microphone.permission
             },
         ]
         if #available(macOS 15, *) {
@@ -334,8 +347,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             try advertise()
             log("listening on port \(Wire.defaultPort), advertised as \(Wire.serviceType)")
             let connection = LiveConnection()
+            let microphone = Microphone(outbox: outbox)
+            self.microphone = microphone
             Thread.detachNewThread {
-                serve(listener: listener, renderer: renderer, outbox: outbox, connection: connection)
+                serve(listener: listener, renderer: renderer, outbox: outbox, connection: connection,
+                      microphone: microphone)
             }
         } catch {
             log("\(error)")
@@ -395,6 +411,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private var senderIsConnected: Bool { (outbox?.remoteSize.width ?? 0) > 0 }
 
+    /// macOS's own question about the microphone, the first time an app on the
+    /// sender records or from the setup window, and whether it was put up: it
+    /// is only while the user has not answered it. Until then this Mac has its
+    /// pointer back; after a no, the setup window shows where to change it.
+    @discardableResult
+    func askForMicrophone() -> Bool {
+        guard Microphone.isUndecided else { return false }
+        guard !askingForMicrophone else { return true }
+        askingForMicrophone = true
+        giveBackInput()
+        AVCaptureDevice.requestAccess(for: .audio) { allowed in
+            log("microphone \(allowed ? "allowed" : "not allowed")")
+            DispatchQueue.main.async { [self] in
+                askingForMicrophone = false
+                if allowed { microphone?.permissionGiven() }
+                if allowed { cover() } else { showSetup() }
+            }
+        }
+        return true
+    }
+
     func senderConnected() {
         if !setup.missing.isEmpty { showSetup() }  // above the stream
         NSApp.unhide(nil)
@@ -412,7 +449,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// over Sparkle's window: choosing "Update to x.y…" brings this app to the
     /// front, and the user must be able to click in that window.
     private func cover() {
-        guard NSApp.isActive, !setup.isOpen || senderIsConnected, !updateWindowShown else { return }
+        guard NSApp.isActive, !setup.isOpen || senderIsConnected, !updateWindowShown, !askingForMicrophone else { return }
         NSApp.presentationOptions = [.hideDock, .hideMenuBar]
         window?.makeKeyAndOrderFront(nil)
         guard !setup.isOpen else { return setup.bringToFront() }
@@ -468,12 +505,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     /// The setup window takes the pointer and keyboard until it closes.
     private func showSetup() {
+        giveBackInput()
+        setup.show()
+    }
+
+    /// This Mac's own pointer, keyboard and mouse again.
+    private func giveBackInput() {
         input?.release()
         if cursorHidden {
             NSCursor.unhide()
             cursorHidden = false
         }
-        setup.show()
     }
 
     @objc private func showSetupFromMenu() {
@@ -481,11 +523,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationDidResignActive(_ notification: Notification) {
-        input?.release()
-        if cursorHidden {
-            NSCursor.unhide()
-            cursorHidden = false
-        }
+        giveBackInput()
     }
 
     /// Right-clicking the Dock icon: the receiver has no other menu.

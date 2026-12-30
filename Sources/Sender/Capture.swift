@@ -14,6 +14,7 @@ final class FrameSource: NSObject, SCStreamOutput, SCStreamDelegate, @unchecked 
     private let captureTrace = LatencyTrace("capture: display to delivery")
     private var latest: CVPixelBuffer?
     private var failure: Error?
+    private var woken = false
 
     func stream(_ stream: SCStream, didOutputSampleBuffer sampleBuffer: CMSampleBuffer, of type: SCStreamOutputType) {
         guard type == .screen,
@@ -43,13 +44,22 @@ final class FrameSource: NSObject, SCStreamOutput, SCStreamDelegate, @unchecked 
         condition.unlock()
     }
 
+    /// Makes a take() under way, or the next, return at once, with a frame
+    /// only if one is there.
+    func wake() {
+        condition.lock(); defer { condition.unlock() }
+        woken = true
+        condition.signal()
+    }
+
     /// Waits up to `timeout` seconds for a frame that arrived since the last
-    /// one taken; nil if none did. Throws if capture has stopped.
+    /// one taken; nil if none did or wake() was called. Throws if capture has stopped.
     func take(timeout: TimeInterval) throws -> CVPixelBuffer? {
         let deadline = Date(timeIntervalSinceNow: timeout)
         condition.lock()
         defer { condition.unlock() }
-        while failure == nil && latest == nil {
+        defer { woken = false }
+        while failure == nil && latest == nil && !woken {
             if !condition.wait(until: deadline) { return nil }
         }
         if let failure { throw CaptureStopped(reason: failure) }

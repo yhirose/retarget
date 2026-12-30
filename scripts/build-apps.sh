@@ -2,7 +2,8 @@
 # Builds the two apps (universal) into .build/bundles/:
 #   Retarget.app            sender, a menu bar app for the Mac you work on
 #   Retarget Receiver.app   receiver, for the Mac whose screen is borrowed
-# Both carry the version in VERSION (x.y: y for fixes, x for visible changes).
+# Both carry the version in VERSION (x.y: y for fixes and additions, x for
+# bigger changes).
 # The receiver must be an app to get a window session when started with
 # `open`, including from an SSH session on the receiving Mac.
 #
@@ -44,6 +45,39 @@ rpath=(-Xlinker -rpath -Xlinker @executable_path/../Frameworks)
 swift build -c release --arch arm64 --arch x86_64 "${rpath[@]}" --product retarget-sender
 swift build -c release --arch arm64 --arch x86_64 "${rpath[@]}" --product retarget-receiver
 products=.build/apple/Products/Release
+
+# The microphone driver, carried by the sender, which installs it when the user
+# asks. Its version is its own: raise it with every change to the driver, as
+# that is what makes the app offer the update, which takes a password.
+driver_version=2
+driver_factory=C5B0D1B6-6C0B-4B57-8B43-5F2C6D0E9A31  # made up once; any other would do
+# 443ABAB8-… below is Apple's type for audio server plug-ins.
+make_driver() {
+    local driver="$1/RetargetMicrophone.driver"
+    mkdir -p "$driver/Contents/MacOS"
+    xcrun clang -O2 -Wall -Werror -bundle -fvisibility=hidden -arch arm64 -arch x86_64 -mmacosx-version-min=13.0 \
+        -I Sources/MicrophoneDriver/include Sources/MicrophoneDriver/MicrophoneDriver.c \
+        -framework CoreFoundation -framework CoreAudio -o "$driver/Contents/MacOS/RetargetMicrophone"
+    cat > "$driver/Contents/Info.plist" <<EOF
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleIdentifier</key><string>io.github.yhirose.retarget.microphone</string>
+    <key>CFBundleName</key><string>RetargetMicrophone</string>
+    <key>CFBundleExecutable</key><string>RetargetMicrophone</string>
+    <key>CFBundlePackageType</key><string>BNDL</string>
+    <key>CFBundleVersion</key><string>$driver_version</string>
+    <key>CFBundleShortVersionString</key><string>$driver_version</string>
+    <key>CFPlugInFactories</key>
+    <dict><key>$driver_factory</key><string>RetargetMicrophone_Create</string></dict>
+    <key>CFPlugInTypes</key>
+    <dict><key>443ABAB8-E7B3-491A-B985-BEB9187030DB</key><array><string>$driver_factory</string></array></dict>
+</dict>
+</plist>
+EOF
+    codesign --force --sign "$identity" "$driver"
+}
 
 # make_app NAME EXECUTABLE BUNDLE_ID EXTRA_PLIST_KEYS (its appcast is EXECUTABLE.xml)
 make_app() {
@@ -89,6 +123,7 @@ make_app() {
 </dict>
 </plist>
 EOF
+    if [ "$2" = retarget-sender ]; then make_driver "$app/Contents/Resources"; fi
     codesign --force --sign "$identity" "$app"
     echo "built $app"
 }
@@ -96,4 +131,5 @@ EOF
 make_app Retarget retarget-sender io.github.yhirose.retarget.sender "<key>LSUIElement</key><true/>"
 # LSMinimumSystemVersion must stay 13.0: generate_appcast copies it into the
 # appcast, and a higher one would stop offering updates to the iMac 2017.
-make_app "Retarget Receiver" retarget-receiver io.github.yhirose.retarget.receiver ""
+make_app "Retarget Receiver" retarget-receiver io.github.yhirose.retarget.receiver \
+    "<key>NSMicrophoneUsageDescription</key><string>So that apps on the other Mac can use this Mac's microphone.</string>"

@@ -6,16 +6,20 @@ import Wire
 
 /// The receiver -> sender half of a connection. A reader thread takes every
 /// message off the socket: acks wake the frame loop, input events are posted
-/// to this Mac as if from a keyboard and mouse plugged into it.
+/// to this Mac as if from a keyboard and mouse plugged into it, and sound goes
+/// to the microphone.
 final class Link: @unchecked Sendable {
     let fd: Int32
+    private let sound: SoundBuffer
     private let acks = DispatchSemaphore(value: 0)
     private let lock = NSLock()
     private var failure: Error?
     private var users = 2  // the frame loop and the reader thread
 
-    init(fd: Int32) {
+    /// `sound` gets what the other Mac's microphone hears.
+    init(fd: Int32, sound: SoundBuffer) {
         self.fd = fd
+        self.sound = sound
         Thread.detachNewThread { [self] in readLoop() }
     }
 
@@ -62,6 +66,7 @@ final class Link: @unchecked Sendable {
                 switch message {
                 case .ack: acks.signal()
                 case .input(let input): post(input)
+                case .sound(let heard): sound.write(heard.samples)
                 }
             }
             fail(WireError(message: "receiver closed"))

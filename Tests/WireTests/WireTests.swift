@@ -39,15 +39,15 @@ final class ProtocolTests: XCTestCase {
         try bytes.withUnsafeBytes { try sendAll(ends[0], $0.baseAddress!, $0.count) }
     }
 
-    /// A frame says nothing but which rects of pixels follow: "FRM3", the
-    /// rect count, the frame number, the payload size, then the rects.
-    func testFrameHeaderIsRectsOnly() throws {
+    /// "FRM4", the rect count, the flags, the frame number, the payload size,
+    /// then the rects.
+    func testFrameHeader() throws {
         let header = FrameHeader(frameNumber: 0x0102_0304_0506_0708,
                                  rects: [PixelRect(x: 2, y: 4, width: 6, height: 8),
                                          PixelRect(x: 5118, y: 2878, width: 2, height: 2)])
         let bytes = header.encoded()
-        XCTAssertEqual(Array(bytes[0..<4]), Array("FRM3".utf8))
-        XCTAssertEqual(bytes.count, 22 + 2 * 8)
+        XCTAssertEqual(Array(bytes[0..<4]), Array("FRM4".utf8))
+        XCTAssertEqual(bytes.count, 24 + 2 * 8)
         try send(bytes)
         XCTAssertEqual(try receiveFrameHeader(ends[1]), header)
     }
@@ -62,7 +62,7 @@ final class ProtocolTests: XCTestCase {
 
     func testFrameHeaderRejectsAPayloadThatDoesNotMatchItsRects() throws {
         var bytes = FrameHeader(frameNumber: 1, rects: [PixelRect(x: 0, y: 0, width: 2, height: 2)]).encoded()
-        bytes[14] = 7  // payloadBytes
+        bytes[16] = 7  // payloadBytes
         try send(bytes)
         XCTAssertThrowsError(try receiveFrameHeader(ends[1]))
     }
@@ -73,6 +73,25 @@ final class ProtocolTests: XCTestCase {
         frame[0...3] = [0x46, 0x52, 0x4D, 0x32]  // "FRM2"
         try send(frame)
         XCTAssertThrowsError(try receiveFrameHeader(ends[1]))
+    }
+
+    /// Every frame, keep-alives included, says whether the microphone is wanted.
+    func testFramesSayWhetherTheMicrophoneIsWanted() throws {
+        for rects in [[], [PixelRect(x: 0, y: 0, width: 2, height: 2)]] {
+            for wanted in [true, false] {
+                try send(FrameHeader(frameNumber: 1, rects: rects, wantsMicrophone: wanted).encoded())
+                XCTAssertEqual(try receiveFrameHeader(ends[1])?.wantsMicrophone, wanted)
+            }
+        }
+    }
+
+    func testSoundBetweenOtherMessages() throws {
+        let sound = SoundMessage(samples: [0, 1, -1, .max, .min])
+        XCTAssertEqual(sound.encoded(), [3, 10, 0, 0, 0, 0, 0, 1, 0, 0xFF, 0xFF, 0xFF, 0x7F, 0, 0x80])
+        try send(sound.encoded() + SoundMessage(samples: []).encoded() + [Wire.ackType])
+        guard case .sound(sound) = try receiveReverseMessage(ends[1]) else { return XCTFail("expected the sound") }
+        guard case .sound(SoundMessage(samples: [])) = try receiveReverseMessage(ends[1]) else { return XCTFail("expected no samples") }
+        guard case .ack = try receiveReverseMessage(ends[1]) else { return XCTFail("expected ack") }
     }
 
     func testRejectsAnOlderVersion() throws {
@@ -603,7 +622,7 @@ final class CompatibilityTests: XCTestCase {
     /// Installed versions read this: the magics as on the wire, which change
     /// with any message format, in a form that never changes.
     func testProtocolID() {
-        XCTAssertEqual(Wire.protocolID, "RTG2.FRM3")
+        XCTAssertEqual(Wire.protocolID, "RTG2.FRM4")
     }
 
     /// The bytes installed versions read: the keys and the comma never change.

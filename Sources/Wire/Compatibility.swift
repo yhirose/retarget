@@ -11,7 +11,7 @@ import dnssd
 import Foundation
 
 extension Wire {
-    /// Names every message format at once, e.g. "RTG2.FRM3". A change to any
+    /// Names every message format at once, e.g. "RTG2.FRM4". A change to any
     /// message, input included, changes a magic (see Protocol.swift), so it
     /// changes this too.
     public static let protocolID = "\(magicText(helloMagic)).\(magicText(frameMagic))"

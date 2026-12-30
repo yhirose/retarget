@@ -159,7 +159,7 @@ public func tcpConnect(host: String, port: Int) throws -> Int32 {
         let fd = socket(info.ai_family, info.ai_socktype, info.ai_protocol)
         if fd >= 0 {
             if connect(fd, info.ai_addr, info.ai_addrlen) == 0 {
-                try tune(fd)
+                do { try tune(fd) } catch { close(fd); throw error }
                 return fd
             }
             lastError = errno

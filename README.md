@@ -10,7 +10,7 @@ Your main Mac gets an extra 5K screen, shown on the old Mac without compression.
 
 Watch the 46-second introduction (click the picture). 日本語版: [紹介](https://youtu.be/BETXpP-Adik)、[入れ方と使い方](https://youtu.be/by_TQWv96Ag)
 
-Only the picture, keyboard and mouse go through the cable. Apps on your main Mac cannot use the old Mac's camera, microphone or speakers. For video calls with a MacBook's lid closed, connect a webcam with a microphone to the MacBook.
+A MacBook turns its own microphone off while its lid is closed. Retarget can then use the old Mac's microphone instead: see [Microphone](#microphone-optional). Apps on your main Mac cannot use the old Mac's camera or speakers. For video calls with the lid closed, connect a webcam to the MacBook.
 
 The picture is not compressed, but color is sent in less detail than brightness (YCbCr 4:2:0), so small colored text can look slightly softer than on a directly connected display.
 
@@ -51,7 +51,7 @@ If the button is not there, repeat step 2 and look again.
 
 ### 4. Give the permissions
 
-A Setup window lists what the app still needs. Click the button next to each item, and turn the app on in the settings that open. On the old Mac, the Setup window hides while System Settings is in front: click Retarget Receiver in the Dock to see it again.
+A Setup window lists what the app still needs. Click the button next to each item, and turn the app on in the settings that open. You can skip Microphone: it is [optional](#microphone-optional). On the old Mac, the Setup window hides while System Settings is in front: click Retarget Receiver in the Dock to see it again.
 
 If macOS offers **Quit & Reopen**, choose it. If it asks whether the app may find devices on your local network or accept incoming connections, click **Allow**.
 
@@ -61,18 +61,31 @@ The window closes when everything is allowed. On your main Mac, Retarget then ha
 
 The two Macs connect by themselves, and the old Mac shows your main Mac's new screen. The first time, this can take half a minute.
 
+### Microphone (optional)
+
+With this, your main Mac can use the old Mac's microphone. You can set it up now or later:
+
+1. On your main Mac, click **Install…** next to Microphone in the Setup window, and enter your password. Sound stops for a moment. If the window is closed, click Retarget's icon in the menu bar and choose Setup….
+2. The first time an app uses the old Mac's microphone, the old Mac asks for permission. Click **OK**. If you clicked Don't Allow, open the MacBook's lid first, then turn on Retarget Receiver in System Settings > Privacy & Security > Microphone on the old Mac.
+
+On a MacBook, Retarget then switches by itself: the old Mac's microphone while the lid is closed, the MacBook's own while it is open. If you have chosen another microphone, such as AirPods, it stays chosen. On a Mac without a lid, choose Retarget Microphone in the app you talk to.
+
+The old Mac records only while an app on your main Mac uses its microphone.
+
 ## Use
 
 - **To arrange the screens,** open System Settings > Displays on your main Mac and click Arrange. The new screen is called Retarget.
 - **To use the old Mac itself again,** hold the Esc key for a second. To go back, click Retarget Receiver in the Dock.
 - **To see the menu,** click Retarget's icon in the menu bar, or right-click Retarget Receiver in the old Mac's Dock (hold Esc for a second first if the Dock is not in sight). There you can open Setup again, choose whether the app opens at login (Retarget Receiver does unless you turn it off), and quit.
 - **To update,** choose Update to x.y… when it appears in the menu, on both Macs. The apps check GitHub once a day and install nothing by themselves.
-- **To remove Retarget,** turn off Open at Login in the menu, quit the app, and drag it from the Applications folder to the Trash, on both Macs.
+- **To remove Retarget,** choose Remove Microphone… in the menu if you installed the microphone. Then turn off Open at Login in the menu, quit the app, and drag it from the Applications folder to the Trash, on both Macs.
 
 ## Troubleshooting
 
 - **Nothing happens when I open Retarget:** it has no window once it is set up. Look for its icon in the menu bar. Opening it again shows the Setup window.
 - **The Macs do not connect:** check that the cable is a Thunderbolt cable and that both apps are open. Then click Retarget's icon in the menu bar: the menu says what is wrong. If it says "Not allowed yet", choose Setup…. If the cable and the apps are fine, open System Settings > Network on both Macs: Thunderbolt Bridge must be in the list, as Retarget connects only through it.
+- **Chrome does not hear me while the lid is closed:** Chrome remembers a microphone of its own. With the lid closed, open `chrome://settings/content/microphone` in Chrome and choose **Retarget Microphone**. You need to do this only once: with the lid open, Chrome goes back to the MacBook's microphone. Close and reopen any Incognito windows.
+- **An app stops hearing me when I close the lid:** many apps keep the microphone they started with. Stop recording in the app and start again.
 - **A key types twice:** this can come from the keyboard itself; Retarget sends every key press it gets. Try another connection (cable, wireless) or another keyboard.
 
 ## Build from source

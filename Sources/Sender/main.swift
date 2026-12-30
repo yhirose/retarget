@@ -41,6 +41,7 @@ final class SenderApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// No way to ask: known from what Bonjour says while browsing.
     private var localNetwork = PermissionState.unknown
     private let updates = Updates()
+    private let microphone = Microphone()
     /// Newer receiver versions this run has already checked for updates for.
     private var checkedForNewerThan: Set<String> = []
     private lazy var setup = SetupWindow(title: "Retarget Setup", permissions: [
@@ -62,7 +63,7 @@ final class SenderApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
                    note: "In Privacy & Security, choose Local Network and turn on Retarget.") { [unowned self] in
             localNetwork
         },
-    ])
+    ] + [microphone.permission].compactMap { $0 })
 
     init(screen: ScreenSource) {
         self.screen = screen
@@ -71,6 +72,7 @@ final class SenderApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         log(appVersionLine())
         updates.changed = { [unowned self] in log("update waiting: \(updates.pending ?? "none")") }
+        microphone.wantedChanged = { [unowned self] in session?.setMicrophoneWanted($0) }
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         item.button?.image = statusIcon()
         let menu = NSMenu()
@@ -111,6 +113,7 @@ final class SenderApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     func applicationWillTerminate(_ notification: Notification) {
+        microphone.shutDown()
         session?.stop()
     }
 
@@ -197,7 +200,8 @@ final class SenderApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func connectIfIdle() {
         guard autoConnect, session == nil, let target = nextReceiver else { return }
         sessionStatus = "Connecting to \(target.name)…"
-        session = Session(target: target, screen: screen, screensAwake: screensAwake) { [weak self] event in
+        session = Session(target: target, screen: screen, screensAwake: screensAwake,
+                          sound: microphone.sound) { [weak self] event in
             DispatchQueue.main.async { self?.handle(event, from: target) }
         }
     }
@@ -205,10 +209,13 @@ final class SenderApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func handle(_ event: Session.Event, from target: FoundReceiver) {
         guard session?.target == target else { return }  // from a session already replaced
         switch event {
+        case .connected:
+            microphone.isConnected = true
         case .streaming(let fps):
             sessionStatus = String(format: "Streaming to %@ · %.0f fps", target.name, fps)
         case .ended(let reason, let captureDenied):
             session = nil
+            microphone.isConnected = false
             sessionStatus = "Lost \(target.name): \(reason)"
             if captureDenied {
                 screenRecording = .missing  // connecting again would only add and remove the display
@@ -267,6 +274,7 @@ final class SenderApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         menu.addItem(withTitle: "Setup…", action: #selector(showSetup), keyEquivalent: "").target = self
         menu.addItem(LoginItem.menuItem())
+        for item in microphone.menuItems() { menu.addItem(item) }
         if updates.isAvailable { menu.addItem(updates.menuItem()) }
         menu.addItem(withTitle: "Quit Retarget", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
     }

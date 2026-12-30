@@ -5,6 +5,8 @@ public enum PermissionState: Sendable {
     case allowed, missing
     /// Not known yet, e.g. Local Network before anything was looked up.
     case unknown
+    /// Not set up, and the app works without it.
+    case optional
 }
 
 /// One thing the app needs that only the user can allow, in System Settings.
@@ -13,22 +15,26 @@ public struct Permission {
     public let name: String
     /// What it is for, in one line.
     public let purpose: String
-    /// Where it is allowed.
-    public let pane: URL
+    /// Where it is allowed; nil when `ask` does it all.
+    public let pane: URL?
+    /// What the button says.
+    public let button: String
     /// The state now. Called every second while the setup window is up.
     public let state: @MainActor () -> PermissionState
-    /// Run by the button before it opens the pane, to put the app in the
-    /// pane's list. Returns true when macOS put up its own dialog, which leads
-    /// to the pane itself: the pane is then not opened as well.
+    /// Run by the button before it opens the pane, e.g. to put the app in the
+    /// pane's list. Returns true when that was all there is to do (macOS put
+    /// up its own dialog, or the app did it itself): the pane is then not opened.
     public let ask: (@MainActor () -> Bool)?
-    /// Shown under the row while it is missing.
+    /// Shown under the row while it is missing or optional.
     public let note: String?
 
-    public init(name: String, purpose: String, pane: URL, ask: (@MainActor () -> Bool)? = nil, note: String? = nil,
+    public init(name: String, purpose: String, pane: URL?, button: String = "Open System Settings",
+                ask: (@MainActor () -> Bool)? = nil, note: String? = nil,
                 state: @escaping @MainActor () -> PermissionState) {
         self.name = name
         self.purpose = purpose
         self.pane = pane
+        self.button = button
         self.ask = ask
         self.note = note
         self.state = state
@@ -42,6 +48,7 @@ public enum SettingsPane {
     private static let privacy = "x-apple.systempreferences:com.apple.preference.security"
     public static let accessibility = URL(string: privacy + "?Privacy_Accessibility")!
     public static let screenRecording = URL(string: privacy + "?Privacy_ScreenCapture")!
+    public static let microphone = URL(string: privacy + "?Privacy_Microphone")!
     public static let privacyAndSecurity = URL(string: privacy)!
     public static let firewall = URL(string: "x-apple.systempreferences:com.apple.Network-Settings.extension?Firewall")!
 }
@@ -139,9 +146,12 @@ public final class SetupWindow: NSObject, NSWindowDelegate {
             case .unknown:
                 marks[i].stringValue = "?"
                 marks[i].textColor = .secondaryLabelColor
+            case .optional:
+                marks[i].stringValue = "–"
+                marks[i].textColor = .secondaryLabelColor
             }
             buttons[i].isHidden = state == .allowed
-            notes[i].isHidden = state != .missing || permission.note == nil
+            notes[i].isHidden = !(state == .missing || state == .optional) || permission.note == nil
         }
         if anyMissing { sawMissing = true } else if sawMissing { close() }
     }
@@ -157,7 +167,7 @@ public final class SetupWindow: NSObject, NSWindowDelegate {
         }
 
         let intro = NSTextField(wrappingLabelWithString:
-            "macOS lets only you allow these, in System Settings. This window updates as you do.")
+            "Only you can allow these. This window updates as you do.")
         var rows: [NSView] = [intro]
         for (i, permission) in permissions.enumerated() {
             let mark = NSTextField(labelWithString: "")
@@ -174,7 +184,7 @@ public final class SetupWindow: NSObject, NSWindowDelegate {
             text.orientation = .vertical
             text.alignment = .leading
             text.spacing = 2
-            let button = NSButton(title: "Open System Settings", target: self, action: #selector(open(_:)))
+            let button = NSButton(title: permission.button, target: self, action: #selector(open(_:)))
             button.tag = i
             button.setContentHuggingPriority(.required, for: .horizontal)
             let row = NSStackView(views: [mark, text, button])
@@ -206,7 +216,7 @@ public final class SetupWindow: NSObject, NSWindowDelegate {
     @objc private func open(_ sender: NSButton) {
         let permission = permissions[sender.tag]
         if permission.ask?() == true { return }  // one guide at a time
-        NSWorkspace.shared.open(permission.pane)
+        if let pane = permission.pane { NSWorkspace.shared.open(pane) }
     }
 
     @objc private func done() {

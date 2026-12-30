@@ -34,6 +34,8 @@ enum ScreenSource: Sendable {
 /// connection drops, then remove the display again, like unplugging a monitor.
 final class Session: @unchecked Sendable {
     enum Event: Sendable {
+        /// The receiver answers.
+        case connected
         case streaming(fps: Double)
         /// `captureDenied`: Screen Recording is not allowed.
         case ended(String, captureDenied: Bool)
@@ -46,13 +48,22 @@ final class Session: @unchecked Sendable {
     private let lock = NSLock()
     private var stopped = false
     private var fd: Int32 = -1
+    private let sound: SoundBuffer
+    private var microphoneWanted = false
+    /// What the receiver last acked; nil before its first ack. Only used on
+    /// the session's thread.
+    private var ackedMicrophoneWanted: Bool?
+    private var source: FrameSource?  // while streaming from it
 
-    /// `onEvent` is called on the session's own thread.
+    /// `onEvent` is called on the session's own thread. `sound` gets what the
+    /// other Mac's microphone hears while it is wanted.
     init(target: FoundReceiver, screen: ScreenSource, screensAwake: ScreensAwake,
+         sound: SoundBuffer,
          onEvent: @escaping @Sendable (Event) -> Void) {
         self.target = target
         self.screen = screen
         self.screensAwake = screensAwake
+        self.sound = sound
         self.onEvent = onEvent
         let thread = Thread { [self] in
             let reason: String
@@ -81,6 +92,23 @@ final class Session: @unchecked Sendable {
         if fd >= 0 { shutdown(fd, SHUT_RDWR) }  // unblocks sends and the reader
     }
 
+    /// Tells the receiver at once, also while the screen is still.
+    func setMicrophoneWanted(_ wanted: Bool) {
+        lock.lock(); defer { lock.unlock() }
+        microphoneWanted = wanted
+        source?.wake()
+    }
+
+    private var isMicrophoneWanted: Bool {
+        lock.lock(); defer { lock.unlock() }
+        return microphoneWanted
+    }
+
+    private func setSource(_ source: FrameSource?) {
+        lock.lock(); defer { lock.unlock() }
+        self.source = source
+    }
+
     private var isStopped: Bool {
         lock.lock()
         defer { lock.unlock() }
@@ -90,15 +118,20 @@ final class Session: @unchecked Sendable {
     private func run() throws {
         let fd = try tcpConnect(host: target.host, port: target.port)
         log("connected to \(target.name) at \(target.host)")
+        // From here on every way out closes the connection. The receiver
+        // serves one at a time, so one left open would keep all others out.
+        let link = Link(fd: fd, sound: sound)
         lock.lock()
         self.fd = fd
-        let stopRequested = stopped
         lock.unlock()
-        if stopRequested {
-            lock.lock(); self.fd = -1; lock.unlock()
-            close(fd)
-            return
+        defer {
+            // stop() must not touch the descriptor once it may be closed.
+            lock.lock()
+            self.fd = -1
+            lock.unlock()
+            link.finish()
         }
+        if isStopped { return }
 
         let virtualDisplay: CGVirtualDisplay?
         let displayID: CGDirectDisplayID
@@ -109,14 +142,6 @@ final class Session: @unchecked Sendable {
         case .synthetic:
             virtualDisplay = nil
             displayID = kCGNullDirectDisplay  // nothing to capture
-        }
-        let link = Link(fd: fd)
-        defer {
-            // stop() must not touch the descriptor once it may be closed.
-            lock.lock()
-            self.fd = -1
-            lock.unlock()
-            link.finish()
         }
         do {
             try withExtendedLifetime(virtualDisplay) {
@@ -179,10 +204,14 @@ final class Session: @unchecked Sendable {
     }
 
     /// Returns once the screens are awake or the session is stopped; throws if
-    /// the connection fails meanwhile.
+    /// the connection fails meanwhile. A call may go on without them, so the
+    /// microphone still starts and stops as apps need it.
     private func waitForScreens(link: Link) throws {
         while !screensAwake.value && !isStopped {
             try link.check()
+            if ackedMicrophoneWanted != nil, isMicrophoneWanted != ackedMicrophoneWanted {
+                try sendKeepAlive(to: link, number: 0)
+            }
             Thread.sleep(forTimeInterval: 0.5)
         }
     }
@@ -201,16 +230,18 @@ final class Session: @unchecked Sendable {
         var stats = PhaseStats("wait", "ready", "compare", "send", "ack")
         var idleSince = now()
         var lastSent = now()
+        setSource(source)
+        defer { setSource(nil) }
         while !isStopped {
             // Wake up now and then even on a still screen, to notice a
             // receiver that went away or a stop request, and to keep the
             // receiving Mac awake while this one's screens are.
             guard let pixelBuffer = try source.take(timeout: 0.5) else {
                 try link.check()
-                if screensAwake.value && Double(now() - lastSent) / 1e9 >= Wire.keepAliveInterval {
+                if isMicrophoneWanted != ackedMicrophoneWanted
+                    || screensAwake.value && Double(now() - lastSent) / 1e9 >= Wire.keepAliveInterval {
                     frameNumber += 1
-                    try FrameHeader(frameNumber: frameNumber).encoded().withUnsafeBytes { try sendAll(fd, [$0]) }
-                    try link.waitForAck()
+                    try sendKeepAlive(to: link, number: frameNumber)
                     lastSent = now()
                 }
                 continue
@@ -224,7 +255,7 @@ final class Session: @unchecked Sendable {
                 ready = now()
                 let rects = withLocked(shown) { old in changedRects(from: old, to: new, width: width, height: height) }
                 compared = now()
-                let frame = FrameHeader(frameNumber: frameNumber, rects: rects)
+                let frame = FrameHeader(frameNumber: frameNumber, rects: rects, wantsMicrophone: isMicrophoneWanted)
                 try send(frame, from: new, to: fd)
                 return frame
             }
@@ -232,6 +263,7 @@ final class Session: @unchecked Sendable {
             try link.waitForAck()
             let acked = now()
             shown = pixelBuffer
+            receiverAcked(frame)
             if let (fps, summary) = stats.add(bytes: frame.payloadBytes, taken - idleSince, ready - taken,
                                               compared - ready, sent - compared, acked - sent) {
                 log(summary)
@@ -240,6 +272,18 @@ final class Session: @unchecked Sendable {
             idleSince = acked
             lastSent = acked
         }
+    }
+
+    private func receiverAcked(_ frame: FrameHeader) {
+        if ackedMicrophoneWanted == nil { onEvent(.connected) }
+        ackedMicrophoneWanted = frame.wantsMicrophone
+    }
+
+    private func sendKeepAlive(to link: Link, number: UInt64) throws {
+        let frame = FrameHeader(frameNumber: number, wantsMicrophone: isMicrophoneWanted)
+        try frame.encoded().withUnsafeBytes { try sendAll(link.fd, [$0]) }
+        try link.waitForAck()
+        receiverAcked(frame)
     }
 
     /// The header and rect table, then each rect's rows read in place from the
