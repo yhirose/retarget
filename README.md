@@ -10,11 +10,13 @@ Your main Mac gets an extra 5K screen, shown on the old Mac without compression.
 
 [![Watch the 46-second introduction to Retarget](https://img.youtube.com/vi/f3q3dIJRJwA/maxresdefault.jpg)](https://youtu.be/f3q3dIJRJwA)
 
-Watch the 46-second introduction (click the picture). 日本語版: [紹介](https://youtu.be/BETXpP-Adik)、[入れ方と使い方](https://youtu.be/by_TQWv96Ag)
+Watch the 46-second introduction (click the picture). 日本語版: [紹介](https://youtu.be/F_MfVHkDbY4)、[入れ方と使い方](https://youtu.be/eAoJnUVjs_Q)
 
 A MacBook turns its own microphone off while its lid is closed. Retarget can then use the old Mac's microphone instead: see [Microphone](#microphone-optional). Apps on your main Mac cannot use the old Mac's camera or speakers. For video calls with the lid closed, connect a webcam to the MacBook.
 
 The picture is not compressed, but color is sent in less detail than brightness (YCbCr 4:2:0), so small colored text can look slightly softer than on a directly connected display.
+
+Other apps can do this too: see [Alternatives](#alternatives).
 
 ## What you need
 
@@ -85,10 +87,30 @@ The old Mac records only while an app on your main Mac uses its microphone.
 ## Troubleshooting
 
 - **Nothing happens when I open Retarget:** it has no window once it is set up. Look for its icon in the menu bar. Opening it again shows the Setup window.
-- **The Macs do not connect:** check that the cable is a Thunderbolt cable and that both apps are open. Then click Retarget's icon in the menu bar: the menu says what is wrong. If it says "Not allowed yet", choose Setup…. If the cable and the apps are fine, open System Settings > Network on both Macs: Thunderbolt Bridge must be in the list, as Retarget connects only through it.
+- **The Macs do not connect:** check that the cable is a Thunderbolt cable and that both apps are open. Wake both Macs, then unplug the cable and plug it in again. If that does not help, click Retarget's icon in the menu bar: the menu says what is wrong. If it says "Not allowed yet", choose Setup…. If the cable and the apps are fine, open System Settings > Network on both Macs: Thunderbolt Bridge must be in the list, as Retarget connects only through it.
 - **Chrome does not hear me while the lid is closed:** Chrome remembers a microphone of its own. With the lid closed, open `chrome://settings/content/microphone` in Chrome and choose **Retarget Microphone**. You need to do this only once: with the lid open, Chrome goes back to the MacBook's microphone. Close and reopen any Incognito windows.
 - **An app stops hearing me when I close the lid:** many apps keep the microphone they started with. Stop recording in the app and start again.
 - **A key types twice:** this can come from the keyboard itself; Retarget sends every key press it gets. Try another connection (cable, wireless) or another keyboard.
+
+## Alternatives
+
+These apps also use an old Mac as a display. The author of Retarget made this table from what each maker publishes, as of December 30, 2026. The author has used only Retarget and Luna Display, and has not tried TargetBridge or DisplayBridge. Details may have changed since, so check each maker's page before you choose.
+
+Retarget works only over Thunderbolt, with one old Mac at a time, and cannot use the old Mac's speakers or camera. It has been tested with only one pair of Macs, the author's own.
+
+| | Retarget | [Luna Display](https://astropad.com/product/lunadisplay/) | [TargetBridge](https://github.com/swellweb/targetBridge) | [DisplayBridge](https://displaybridge.app) |
+|---|---|---|---|---|
+| Price | Free (open source) | $89.99, includes a small device to plug in | Free (open source) | $29, after a 7-day trial |
+| Connection | Thunderbolt only | Wi-Fi, Thunderbolt, Ethernet or USB | Thunderbolt (Ethernet and Wi-Fi are experimental) | Thunderbolt or Ethernet |
+| 5K picture | Not compressed, but color is reduced (4:2:0) | Compressed; needs macOS 11 or later | Compressed (H.264 or HEVC) | Not compressed over Thunderbolt, compressed over Ethernet |
+| macOS on the main Mac | 13 or later | 10.13 or later | 14 or later | 13 or later |
+| macOS on the old Mac | 13 or later | 10.13 or later | 14 or later (Intel), 15 or later (Apple silicon) | 10.13 or later |
+| Several old Macs at once | ❌ No | ❓ Not checked | ✅ Yes | ✅ Yes |
+| Old Mac's microphone | ✅ Yes | ❌ No | ❌ No | ✅ Yes (macOS 10.15.4 or later) |
+| Old Mac's speakers | ❌ No | ❌ No | ✅ Yes | ✅ Yes |
+| Old Mac's camera | ❌ No | ❌ No | ❌ No | ✅ Yes (macOS 10.15.4 or later) |
+
+macOS can also do this by itself, with [AirPlay](https://support.apple.com/en-us/108046), if the old Mac is recent enough: for an iMac, 2019 or later.
 
 ## Build from source
 
