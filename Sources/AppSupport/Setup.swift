@@ -167,7 +167,7 @@ public final class SetupWindow: NSObject, NSWindowDelegate {
         }
 
         let intro = NSTextField(wrappingLabelWithString:
-            String(localized: "Allow the following. This window updates as you do."))
+            String(localized: "What Retarget needs you to allow. This window updates as you do."))
         var rows: [NSView] = [intro]
         for (i, permission) in permissions.enumerated() {
             let mark = NSTextField(labelWithString: "")

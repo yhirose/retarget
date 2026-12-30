@@ -27,7 +27,7 @@
 /* The setup window */
 "Retarget Setup" = "Retargetの設定";
 "Retarget Receiver Setup" = "Retarget Receiverの設定";
-"Allow the following. This window updates as you do." = "次の項目を許可してください。許可すると、ここの表示も変わります。";
+"What Retarget needs you to allow. This window updates as you do." = "Retargetに必要な許可の一覧です。許可すると、ここの表示も変わります。";
 "Open System Settings" = "システム設定を開く";
 "Install…" = "インストール…";
 "Done" = "完了";
