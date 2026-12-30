@@ -38,7 +38,7 @@ final class Session: @unchecked Sendable {
         case connected
         case streaming(fps: Double)
         /// `captureDenied`: Screen Recording is not allowed.
-        case ended(String, captureDenied: Bool)
+        case ended(captureDenied: Bool)
     }
 
     let target: FoundReceiver
@@ -78,7 +78,7 @@ final class Session: @unchecked Sendable {
                 captureDenied = isCaptureDenied(error)
             }
             log("session ended: \(reason)")
-            onEvent(.ended(reason, captureDenied: captureDenied))
+            onEvent(.ended(captureDenied: captureDenied))
         }
         // Every frame waits on this thread, as on the capture queue.
         thread.qualityOfService = .userInteractive

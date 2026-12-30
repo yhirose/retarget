@@ -37,7 +37,7 @@ public enum LoginItem {
 
     /// A menu item that shows and flips the setting.
     public static func menuItem() -> NSMenuItem {
-        let item = NSMenuItem(title: "Open at Login", action: #selector(Target.toggle), keyEquivalent: "")
+        let item = NSMenuItem(title: String(localized: "Open at Login"), action: #selector(Target.toggle), keyEquivalent: "")
         item.target = Target.shared
         item.state = isEnabled ? .on : .off
         return item

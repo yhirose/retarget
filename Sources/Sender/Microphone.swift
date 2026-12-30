@@ -170,10 +170,10 @@ final class Microphone {
     /// driver (a run outside the bundle).
     var permission: Permission? {
         guard Self.bundled != nil else { return nil }
-        return Permission(name: "Microphone (optional)",
-                          purpose: "To use the other Mac's microphone while this Mac's lid is closed.",
-                          pane: nil, button: "Install…", ask: { [unowned self] in install(); return true },
-                          note: "Asks for your password, and sound stops for a moment.") {
+        return Permission(name: String(localized: "Microphone (optional)"),
+                          purpose: String(localized: "To use the other Mac's microphone while this Mac's lid is closed."),
+                          pane: nil, button: String(localized: "Install…"), ask: { [unowned self] in install(); return true },
+                          note: String(localized: "Asks for your password, and sound stops for a moment.")) {
             Self.version(Self.installed) == nil ? .optional : .allowed
         }
     }
@@ -186,8 +186,8 @@ final class Microphone {
             item.target = self
             return item
         }
-        let remove = item("Remove Microphone…", #selector(remove))
-        return installed == bundled ? [remove] : [item("Update Microphone…", #selector(install)), remove]
+        let remove = item(String(localized: "Remove Microphone…"), #selector(remove))
+        return installed == bundled ? [remove] : [item(String(localized: "Update Microphone…"), #selector(install)), remove]
     }
 
     @objc private func install() {
@@ -195,12 +195,12 @@ final class Microphone {
         let to = quoted(Self.installed.path)
         run("mkdir -p \(quoted(Self.installed.deletingLastPathComponent().path)) && rm -rf \(to) && ditto \(quoted(source.path)) \(to)"
                 + " && chown -R root:wheel \(to) && killall coreaudiod",
-            prompt: "Retarget installs a microphone that brings in the other Mac's sound.")
+            prompt: String(localized: "Retarget installs what it needs to use the other Mac's microphone."))
     }
 
     @objc private func remove() {
         run("rm -rf \(quoted(Self.installed.path)) && killall coreaudiod",
-            prompt: "Retarget removes its microphone from this Mac.")
+            prompt: String(localized: "Retarget removes its microphone from this Mac."))
     }
 
     /// macOS asks for the password, showing `prompt`; that is also where the
@@ -217,7 +217,7 @@ final class Microphone {
         log("microphone driver not changed: \(error)")
         if error[NSAppleScript.errorNumber] as? Int == -128 { return }  // cancelled at the password
         let failed = NSAlert()
-        failed.messageText = "That did not work."
+        failed.messageText = String(localized: "That did not work.")
         failed.informativeText = error[NSAppleScript.errorMessage] as? String ?? ""
         failed.runModal()
     }

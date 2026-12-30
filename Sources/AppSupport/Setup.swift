@@ -28,7 +28,7 @@ public struct Permission {
     /// Shown under the row while it is missing or optional.
     public let note: String?
 
-    public init(name: String, purpose: String, pane: URL?, button: String = "Open System Settings",
+    public init(name: String, purpose: String, pane: URL?, button: String = String(localized: "Open System Settings"),
                 ask: (@MainActor () -> Bool)? = nil, note: String? = nil,
                 state: @escaping @MainActor () -> PermissionState) {
         self.name = name
@@ -167,7 +167,7 @@ public final class SetupWindow: NSObject, NSWindowDelegate {
         }
 
         let intro = NSTextField(wrappingLabelWithString:
-            "Only you can allow these. This window updates as you do.")
+            String(localized: "Allow the following. This window updates as you do."))
         var rows: [NSView] = [intro]
         for (i, permission) in permissions.enumerated() {
             let mark = NSTextField(labelWithString: "")
@@ -195,7 +195,7 @@ public final class SetupWindow: NSObject, NSWindowDelegate {
             buttons.append(button)
             rows.append(row)
         }
-        let done = NSButton(title: "Done", target: self, action: #selector(done))
+        let done = NSButton(title: String(localized: "Done"), target: self, action: #selector(done))
         done.keyEquivalent = "\r"
         let footer = NSStackView(views: [NSView(), done])  // the button on the right, as in macOS's dialogs
         footer.distribution = .fill

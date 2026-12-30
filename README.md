@@ -1,5 +1,7 @@
 # Retarget
 
+[日本語](README.ja.md)
+
 Use an old Mac as an external display for another Mac, over a Thunderbolt cable.
 
 Your main Mac gets an extra 5K screen, shown on the old Mac without compression. The old Mac's keyboard and mouse then control your main Mac.

@@ -1,0 +1,60 @@
+/* The Japanese for every String(localized:) in both apps; LocalizationTests finds what is missing. */
+
+/* Menus */
+"Connect" = "接続";
+"Disconnect" = "接続を解除";
+"Setup…" = "設定…";
+"Open at Login" = "ログイン時に開く";
+"Update Microphone…" = "マイクをアップデート…";
+"Remove Microphone…" = "マイクを取り除く…";
+"Check for Updates…" = "アップデートを確認…";
+"Update to %@…" = "%@にアップデート…";
+"Quit Retarget" = "Retargetを終了";
+"Not allowed yet: %@" = "まだ許可されていません: %@";
+
+/* The state, at the top of the menu */
+"Connecting to %@…" = "%@に接続中…";
+"Streaming to %@ · %.0f fps" = "%1$@に表示中 · %2$.0f fps";
+"Not connected to %@. Trying again…" = "%@に接続できていません。もう一度試しています…";
+"Disconnected" = "接続していません";
+"No Thunderbolt connection. Check the cable." = "Thunderboltでつながっていません。ケーブルを確認してください。";
+"Looking for a receiver… Open Retarget Receiver on the other Mac." = "もう片方のMacを探しています… そのMacでRetarget Receiverを開いてください。";
+"Allow Screen Recording: choose Setup…" = "画面収録を許可してください:「設定…」を選びます";
+"Update Retarget Receiver on \"%@\" (%@): right-click it in the Dock there" = "「%1$@」のRetarget Receiver（%2$@）をアップデートしてください: そのMacのDockで右クリックします";
+"\"%@\" has a newer Retarget Receiver (%@): choose %@ below" = "「%1$@」のRetarget Receiver（%2$@）のほうが新しいです: 下の「%3$@」を選んでください";
+"\"%@\" runs a different version of Retarget Receiver" = "「%@」のRetarget Receiverは、バージョンが違います";
+
+/* The setup window */
+"Retarget Setup" = "Retargetの設定";
+"Retarget Receiver Setup" = "Retarget Receiverの設定";
+"Allow the following. This window updates as you do." = "次の項目を許可してください。許可すると、ここの表示も変わります。";
+"Open System Settings" = "システム設定を開く";
+"Install…" = "インストール…";
+"Done" = "完了";
+"Screen Recording" = "画面収録";
+"To show this Mac's screen on the other Mac." = "このMacの画面を、もう片方のMacに映すため。";
+"After allowing it, choose Quit & Reopen when macOS offers it." = "許可した後、「終了して再度開く」と出たら、それを選んでください。";
+"Accessibility" = "アクセシビリティ";
+"To use this Mac with the other Mac's keyboard and mouse." = "もう片方のMacのキーボードとマウスで、このMacを操作するため。";
+"To use the other Mac with this Mac's keyboard and mouse." = "このMacのキーボードとマウスで、もう片方のMacを操作するため。";
+"Local Network" = "ローカルネットワーク";
+"To find the other Mac over the Thunderbolt cable. Known once the cable is connected." = "Thunderboltケーブルでつないだ、もう片方のMacを見つけるため。許可の状態は、ケーブルをつなぐと表示されます。";
+"So the other Mac can find this one." = "もう片方のMacから、このMacを見つけられるようにするため。";
+"In Privacy & Security, choose Local Network and turn on Retarget." = "「プライバシーとセキュリティ」で「ローカルネットワーク」を選び、Retargetをオンにしてください。";
+"In Privacy & Security, choose Local Network and turn on Retarget Receiver." = "「プライバシーとセキュリティ」で「ローカルネットワーク」を選び、Retarget Receiverをオンにしてください。";
+"Firewall" = "ファイアウォール";
+"To let the other Mac connect. Missing only if the firewall blocks Retarget Receiver." = "もう片方のMacからの接続を受けるため。ファイアウォールが止めているときだけ、設定が必要です。";
+"Choose Firewall, then Options, and set Retarget Receiver to allow connections." = "「ファイアウォール」の「オプション」で、Retarget Receiverへの接続を許可してください。";
+"Microphone (optional)" = "マイク（任意）";
+"To use the other Mac's microphone while this Mac's lid is closed." = "このMacの蓋を閉じている間、もう片方のMacのマイクを使うため。";
+"So that apps on the other Mac can use this Mac's microphone." = "もう片方のMacのアプリで、このMacのマイクを使うため。";
+"Asks for your password, and sound stops for a moment." = "パスワードを入力します。音が少しの間止まります。";
+
+/* Installing and removing the microphone */
+"Retarget installs what it needs to use the other Mac's microphone." = "もう片方のMacのマイクを使えるようにするため、Retargetが必要な部品をインストールします。";
+"Retarget removes its microphone from this Mac." = "Retargetのマイクを、このMacから取り除きます。";
+"That did not work." = "うまくいきませんでした。";
+
+/* Over the picture on the old Mac */
+"This Mac's keyboard and mouse are not sent: allow Retarget Receiver in Accessibility." = "このMacのキーボードとマウスは、まだ使えません。アクセシビリティでRetarget Receiverを許可してください。";
+"Press Command-Tab, then right-click Retarget Receiver in the Dock and choose Setup…" = "Command+Tabキーを押し、DockのRetarget Receiverを右クリックして「設定…」を選びます。";

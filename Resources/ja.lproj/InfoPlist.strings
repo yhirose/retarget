@@ -1,0 +1,3 @@
+/* What macOS shows when it asks for permission; the English is in build-apps.sh. */
+NSLocalNetworkUsageDescription = "もう片方のMacを見つけ、Thunderboltブリッジで画面を送るためです。";
+NSMicrophoneUsageDescription = "もう片方のMacのアプリで、このMacのマイクを使うためです。";

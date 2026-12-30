@@ -44,23 +44,23 @@ final class SenderApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let microphone = Microphone()
     /// Newer receiver versions this run has already checked for updates for.
     private var checkedForNewerThan: Set<String> = []
-    private lazy var setup = SetupWindow(title: "Retarget Setup", permissions: [
-        Permission(name: "Screen Recording",
-                   purpose: "To send the added display's picture to the other Mac.",
+    private lazy var setup = SetupWindow(title: String(localized: "Retarget Setup"), permissions: [
+        Permission(name: String(localized: "Screen Recording"),
+                   purpose: String(localized: "To show this Mac's screen on the other Mac."),
                    pane: SettingsPane.screenRecording,
                    ask: requestScreenRecording,
-                   note: "After allowing it, choose Quit & Reopen when macOS offers it.") { [unowned self] in
+                   note: String(localized: "After allowing it, choose Quit & Reopen when macOS offers it.")) { [unowned self] in
             screenRecording
         },
-        Permission(name: "Accessibility",
-                   purpose: "To use this Mac with the other Mac's keyboard and mouse.",
+        Permission(name: String(localized: "Accessibility"),
+                   purpose: String(localized: "To use this Mac with the other Mac's keyboard and mouse."),
                    pane: SettingsPane.accessibility, ask: { listInAccessibility(); return false }) {
             CGPreflightPostEventAccess() ? .allowed : .missing
         },
-        Permission(name: "Local Network",
-                   purpose: "To find the other Mac over the Thunderbolt cable. Known once the cable is connected.",
+        Permission(name: String(localized: "Local Network"),
+                   purpose: String(localized: "To find the other Mac over the Thunderbolt cable. Known once the cable is connected."),
                    pane: SettingsPane.privacyAndSecurity,
-                   note: "In Privacy & Security, choose Local Network and turn on Retarget.") { [unowned self] in
+                   note: String(localized: "In Privacy & Security, choose Local Network and turn on Retarget.")) { [unowned self] in
             localNetwork
         },
     ] + [microphone.permission].compactMap { $0 })
@@ -199,7 +199,7 @@ final class SenderApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private func connectIfIdle() {
         guard autoConnect, session == nil, let target = nextReceiver else { return }
-        sessionStatus = "Connecting to \(target.name)…"
+        sessionStatus = String(localized: "Connecting to \(target.name)…")
         session = Session(target: target, screen: screen, screensAwake: screensAwake,
                           sound: microphone.sound) { [weak self] event in
             DispatchQueue.main.async { self?.handle(event, from: target) }
@@ -212,11 +212,11 @@ final class SenderApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
         case .connected:
             microphone.isConnected = true
         case .streaming(let fps):
-            sessionStatus = String(format: "Streaming to %@ · %.0f fps", target.name, fps)
-        case .ended(let reason, let captureDenied):
+            sessionStatus = String(localized: "Streaming to \(target.name) · \(fps, specifier: "%.0f") fps")
+        case .ended(let captureDenied):
             session = nil
             microphone.isConnected = false
-            sessionStatus = "Lost \(target.name): \(reason)"
+            sessionStatus = String(localized: "Not connected to \(target.name). Trying again…")  // why is in the log
             if captureDenied {
                 screenRecording = .missing  // connecting again would only add and remove the display
                 setup.show()
@@ -229,11 +229,11 @@ final class SenderApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
     // MARK: Menu
 
     private var status: String {
-        if screenRecording == .missing && !screen.isSynthetic { return "Allow Screen Recording: choose Setup…" }
+        if screenRecording == .missing && !screen.isSynthetic { return String(localized: "Allow Screen Recording: choose Setup…") }
         if session != nil && autoConnect { return sessionStatus }
-        if !linked { return "No Thunderbolt connection. Check the cable." }
-        if !autoConnect { return "Disconnected" }
-        if receivers.isEmpty { return "Looking for a receiver… Open Retarget Receiver on the other Mac." }
+        if !linked { return String(localized: "No Thunderbolt connection. Check the cable.") }
+        if !autoConnect { return String(localized: "Disconnected") }
+        if receivers.isEmpty { return String(localized: "Looking for a receiver… Open Retarget Receiver on the other Mac.") }
         if nextReceiver == nil, let other = receivers.values.min(by: { $0.name < $1.name }) {
             return versionMismatch(other)
         }
@@ -242,14 +242,14 @@ final class SenderApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     /// Why this Mac does not connect to `receiver`, and which Mac to update.
     private func versionMismatch(_ receiver: FoundReceiver) -> String {
-        let name = "\"\(receiver.name)\""
+        let name = receiver.name
         guard let theirs = receiver.info.version, let order = versionOrder(of: receiver), order != .orderedSame else {
-            return "\(name) runs a different version of Retarget Receiver"
+            return String(localized: "\"\(name)\" runs a different version of Retarget Receiver")
         }
         if order == .orderedAscending {
-            return "Update Retarget Receiver on \(name) (\(theirs)): right-click it in the Dock there"
+            return String(localized: "Update Retarget Receiver on \"\(name)\" (\(theirs)): right-click it in the Dock there")
         }
-        return "\(name) has a newer Retarget Receiver (\(theirs)): choose \(updates.menuTitle) below"
+        return String(localized: "\"\(name)\" has a newer Retarget Receiver (\(theirs)): choose \(updates.menuTitle) below")
     }
 
     func menuNeedsUpdate(_ menu: NSMenu) {
@@ -259,24 +259,25 @@ final class SenderApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(statusLine)
         menu.addItem(.separator())
         if session != nil {
-            menu.addItem(withTitle: "Disconnect", action: #selector(disconnect), keyEquivalent: "").target = self
+            menu.addItem(withTitle: String(localized: "Disconnect"), action: #selector(disconnect), keyEquivalent: "").target = self
         } else {
-            let connect = menu.addItem(withTitle: "Connect", action: #selector(connect), keyEquivalent: "")
+            let connect = menu.addItem(withTitle: String(localized: "Connect"), action: #selector(connect), keyEquivalent: "")
             connect.target = self
             connect.isEnabled = nextReceiver != nil
         }
         menu.addItem(.separator())
         let missing = setup.missing
         if !missing.isEmpty {
-            let line = menu.addItem(withTitle: "Not allowed yet: \(missing.joined(separator: ", "))",
+            let names = missing.formatted(.list(type: .and, width: .narrow))
+            let line = menu.addItem(withTitle: String(localized: "Not allowed yet: \(names)"),
                                     action: nil, keyEquivalent: "")
             line.isEnabled = false
         }
-        menu.addItem(withTitle: "Setup…", action: #selector(showSetup), keyEquivalent: "").target = self
+        menu.addItem(withTitle: String(localized: "Setup…"), action: #selector(showSetup), keyEquivalent: "").target = self
         menu.addItem(LoginItem.menuItem())
         for item in microphone.menuItems() { menu.addItem(item) }
         if updates.isAvailable { menu.addItem(updates.menuItem()) }
-        menu.addItem(withTitle: "Quit Retarget", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        menu.addItem(withTitle: String(localized: "Quit Retarget"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
     }
 
     @objc private func connect() {

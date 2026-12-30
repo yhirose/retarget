@@ -43,7 +43,7 @@ public final class Updates: NSObject {
     public var isAvailable: Bool { controller != nil }
 
     /// "Check for Updates…", or "Update to x.y…" while an update waits.
-    public var menuTitle: String { pending.map { "Update to \($0)…" } ?? "Check for Updates…" }
+    public var menuTitle: String { pending.map { String(localized: "Update to \($0)…") } ?? String(localized: "Check for Updates…") }
 
     /// The item titled `menuTitle`. Make a new one each time the menu is built.
     public func menuItem() -> NSMenuItem {

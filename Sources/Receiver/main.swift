@@ -268,35 +268,34 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var askingForMicrophone = false
     private lazy var setup: SetupWindow = {
         var permissions = [
-            Permission(name: "Accessibility",
-                       purpose: "To use the other Mac with this Mac's keyboard and mouse.",
+            Permission(name: String(localized: "Accessibility"),
+                       purpose: String(localized: "To use the other Mac with this Mac's keyboard and mouse."),
                        pane: SettingsPane.accessibility,
                        ask: { listInAccessibility(events: InputForwarder.tapEvents); return false }) {
                 AXIsProcessTrusted() ? .allowed : .missing
             },
-            Permission(name: "Firewall",
-                       purpose: "To let the other Mac connect. Missing only if the firewall blocks Retarget Receiver.",
+            Permission(name: String(localized: "Firewall"),
+                       purpose: String(localized: "To let the other Mac connect. Missing only if the firewall blocks Retarget Receiver."),
                        pane: SettingsPane.firewall,
-                       note: "Choose Firewall, then Options, and set Retarget Receiver to allow connections.") {
+                       note: String(localized: "Choose Firewall, then Options, and set Retarget Receiver to allow connections.")) {
                 [unowned self] in
                 checkFirewall()
                 return firewall
             },
-            Permission(name: "Microphone (optional)",
-                       purpose: "So that apps on the other Mac can use this Mac's microphone.",
+            Permission(name: String(localized: "Microphone (optional)"),
+                       purpose: String(localized: "So that apps on the other Mac can use this Mac's microphone."),
                        pane: SettingsPane.microphone,
                        ask: { [unowned self] in askForMicrophone() }) {
                 Microphone.permission
             },
         ]
         if #available(macOS 15, *) {
-            permissions.append(Permission(name: "Local Network",
-                                          purpose: "So the other Mac can find this one.",
+            permissions.append(Permission(name: String(localized: "Local Network"),
+                                          purpose: String(localized: "So the other Mac can find this one."),
                                           pane: SettingsPane.privacyAndSecurity,
-                                          note: "In Privacy & Security, choose Local Network and turn on "
-                                              + "Retarget Receiver.") { [unowned self] in localNetwork })
+                                          note: String(localized: "In Privacy & Security, choose Local Network and turn on Retarget Receiver.")) { [unowned self] in localNetwork })
         }
-        let setup = SetupWindow(title: "Retarget Receiver Setup", floating: true, permissions: permissions)
+        let setup = SetupWindow(title: String(localized: "Retarget Receiver Setup"), floating: true, permissions: permissions)
         setup.onClose = { [unowned self] in backToStream() }
         return setup
     }()
@@ -477,9 +476,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Shown over the stream while this Mac's keyboard and mouse cannot be
     /// taken, so the screen does not look as if they should work.
     private static func makeNotice(in view: NSView) -> NSView {
-        let text = NSTextField(labelWithString:
-            "This Mac's keyboard and mouse are not sent: allow Retarget Receiver in Accessibility.\n"
-            + "Press Command-Tab, then right-click Retarget Receiver in the Dock and choose Setup…")
+        let text = NSTextField(labelWithString: [
+            String(localized: "This Mac's keyboard and mouse are not sent: allow Retarget Receiver in Accessibility."),
+            String(localized: "Press Command-Tab, then right-click Retarget Receiver in the Dock and choose Setup…"),
+        ].joined(separator: "\n"))
         text.font = .systemFont(ofSize: 16)
         text.textColor = .white
         text.alignment = .center
@@ -529,7 +529,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Right-clicking the Dock icon: the receiver has no other menu.
     func applicationDockMenu(_ sender: NSApplication) -> NSMenu? {
         let menu = NSMenu()
-        menu.addItem(withTitle: "Setup…", action: #selector(showSetupFromMenu), keyEquivalent: "").target = self
+        menu.addItem(withTitle: String(localized: "Setup…"), action: #selector(showSetupFromMenu), keyEquivalent: "").target = self
         if updates.isAvailable { menu.addItem(updates.menuItem()) }
         menu.addItem(LoginItem.menuItem())
         return menu

@@ -86,6 +86,7 @@ make_app() {
     mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources" "$app/Contents/Frameworks"
     cp "$products/$2" "$app/Contents/MacOS/"
     cp Resources/AppIcon.icns "$app/Contents/Resources/"
+    cp -R Resources/ja.lproj "$app/Contents/Resources/"
     # Both licenses ask for their notice in every copy.
     cp LICENSE "$app/Contents/Resources/LICENSE.txt"
     cp .build/artifacts/sparkle/Sparkle/LICENSE "$app/Contents/Resources/Sparkle-LICENSE.txt"
@@ -105,6 +106,7 @@ make_app() {
 <dict>
     <key>CFBundleIdentifier</key><string>$3</string>
     <key>CFBundleName</key><string>$1</string>
+    <key>CFBundleDevelopmentRegion</key><string>en</string>
     <key>CFBundleExecutable</key><string>$2</string>
     <key>CFBundlePackageType</key><string>APPL</string>
     <key>CFBundleIconFile</key><string>AppIcon</string>
