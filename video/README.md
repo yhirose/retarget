@@ -4,8 +4,8 @@ What the introduction and how-to videos are made from, in English and Japanese. 
 
 | | English | Japanese |
 |---|---|---|
-| Introduction | [f3q3dIJRJwA](https://youtu.be/f3q3dIJRJwA) | [BETXpP-Adik](https://youtu.be/BETXpP-Adik) |
-| How-to | [S_qyRtBVc7o](https://youtu.be/S_qyRtBVc7o) | [by_TQWv96Ag](https://youtu.be/by_TQWv96Ag) |
+| Introduction | [kpfnBIKcO-c](https://youtu.be/kpfnBIKcO-c) | [F_MfVHkDbY4](https://youtu.be/F_MfVHkDbY4) |
+| How-to | [SQADjihHOS4](https://youtu.be/SQADjihHOS4) | [eAoJnUVjs_Q](https://youtu.be/eAoJnUVjs_Q) |
 
 `video.html` draws every frame, and holds the text in both languages. `music.kau` is the music.
 

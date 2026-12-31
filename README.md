@@ -8,9 +8,9 @@ Your main Mac gets an extra 5K screen, shown on the old Mac without compression.
 
 **The old Mac needs macOS 13 or later. For a 5K iMac, that means 2017 or later:** the 2014 and 2015 models cannot run it.
 
-[![Watch the 46-second introduction to Retarget](https://img.youtube.com/vi/f3q3dIJRJwA/maxresdefault.jpg)](https://youtu.be/f3q3dIJRJwA)
+[![Watch the 52-second introduction to Retarget](https://img.youtube.com/vi/kpfnBIKcO-c/maxresdefault.jpg)](https://youtu.be/kpfnBIKcO-c)
 
-Watch the 46-second introduction (click the picture). 日本語版: [紹介](https://youtu.be/F_MfVHkDbY4)、[入れ方と使い方](https://youtu.be/eAoJnUVjs_Q)
+Watch the 52-second introduction (click the picture). 日本語版: [紹介](https://youtu.be/F_MfVHkDbY4)、[入れ方と使い方](https://youtu.be/eAoJnUVjs_Q)
 
 A MacBook turns its own microphone off while its lid is closed. Retarget can then use the old Mac's microphone instead: see [Microphone](#microphone-optional). Apps on your main Mac cannot use the old Mac's camera or speakers. For video calls with the lid closed, connect a webcam to the MacBook.
 
@@ -28,7 +28,7 @@ Tested with a MacBook Pro (M1 Pro, macOS 15) and an iMac 27" 5K 2017 (macOS 13).
 
 ## Install
 
-Prefer to watch? [This 2-minute video](https://youtu.be/S_qyRtBVc7o) shows all the steps.
+Prefer to watch? [This 2-minute video](https://youtu.be/SQADjihHOS4) shows all the steps.
 
 Connect the two Macs with the cable. Then do steps 1 to 4 on the old Mac first, and again on your main Mac.
 
