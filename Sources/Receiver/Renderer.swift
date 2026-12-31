@@ -26,6 +26,10 @@ final class Renderer: @unchecked Sendable {
     private var lastCommands: MTLCommandBuffer?
     private let presentLock = NSLock()
     private var presentDelays: (sum: Double, max: Double, count: Int) = (0, 0, 0)
+    /// Set when a draw does not reach the screen, as while the lock screen
+    /// covers the window; cleared by the next draw. An older draw reported
+    /// late can set it too, at the cost of one redraw. Under presentLock.
+    private var lost = false
 
     init(layer: CAMetalLayer) throws {
         guard let device = MTLCreateSystemDefaultDevice(), let queue = device.makeCommandQueue() else {
@@ -123,9 +127,23 @@ final class Renderer: @unchecked Sendable {
                       presentDelays.max * 1000)
     }
 
+    private func setLost(_ value: Bool) {
+        presentLock.lock(); defer { presentLock.unlock() }
+        lost = value
+    }
+
+    /// For when nothing has changed: shows the picture if it is not on screen.
+    func redrawIfLost() {
+        presentLock.lock()
+        let needed = lost
+        presentLock.unlock()
+        if needed { draw() }
+    }
+
     /// Draws the textures. Commands run in order on one queue, so this sees
     /// every copy committed before it, and later copies wait for it.
     func draw() {
+        setLost(false)
         let asked = now()
         let next = layer.nextDrawable()
         let waited = Double(now() - asked) / 1e6
@@ -133,18 +151,19 @@ final class Renderer: @unchecked Sendable {
         if waited > 50 || next == nil {
             log(String(format: "waited %.0f ms for a drawable%@", waited, next == nil ? " and got none" : ""))
         }
-        guard let drawable = next, let commands = queue.makeCommandBuffer() else { return }
+        guard let drawable = next, let commands = queue.makeCommandBuffer() else { return setLost(true) }
         let pass = MTLRenderPassDescriptor()
         pass.colorAttachments[0].texture = drawable.texture
         pass.colorAttachments[0].loadAction = .clear
         pass.colorAttachments[0].clearColor = MTLClearColor(red: 0, green: 0, blue: 0, alpha: 1)
         pass.colorAttachments[0].storeAction = .store
-        guard let encoder = commands.makeRenderCommandEncoder(descriptor: pass) else { return }
+        guard let encoder = commands.makeRenderCommandEncoder(descriptor: pass) else { return setLost(true) }
         defer {
             encoder.endEncoding()
             let committed = CACurrentMediaTime()
             drawable.addPresentedHandler { [weak self] drawable in
-                guard let self, drawable.presentedTime > 0 else { return }  // 0: dropped
+                guard let self else { return }
+                guard drawable.presentedTime > 0 else { return setLost(true) }  // 0: dropped
                 presentLock.lock(); defer { presentLock.unlock() }
                 let delay = drawable.presentedTime - committed
                 presentDelays = (presentDelays.sum + delay, max(presentDelays.max, delay), presentDelays.count + 1)

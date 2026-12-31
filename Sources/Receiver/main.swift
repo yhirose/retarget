@@ -161,12 +161,17 @@ func serve(listener: Int32, renderer: Renderer, outbox: Outbox, connection: Live
             // GPU copying rows meanwhile; draw: encode and present.
             var stats = PhaseStats("wait", "receive", "draw")
             var idleSince = now()
+            var hasPicture = false  // until then the textures hold nothing to show
             while true {
                 guard let header = try receiveFrameHeader(fd) else { break }
                 activity.sawSender()
                 microphone.setWanted(header.wantsMicrophone)
-                if header.isKeepAlive {  // nothing to draw
+                if header.isKeepAlive {
                     try outbox.send([Wire.ackType])
+                    // Nothing new, but what was drawn last may never have
+                    // reached the screen: a still picture would stay black
+                    // after unlocking.
+                    if hasPicture { renderer.redrawIfLost() }
                     continue
                 }
                 let start = now()  // the frame has started to arrive
@@ -181,6 +186,7 @@ func serve(listener: Int32, renderer: Renderer, outbox: Outbox, connection: Live
                 try outbox.send([Wire.ackType])  // let the sender prepare the next frame meanwhile
                 let received = now()
                 renderer.draw()
+                hasPicture = true
                 let drawn = now()
                 if let (_, summary) = stats.add(bytes: header.payloadBytes, start - idleSince, received - start,
                                                 drawn - received) {
